@@ -39,7 +39,12 @@ async function readBlobData() {
     const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
     const match = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
     if (!match) return null;
-    const res = await fetch(match.url, { cache: 'no-store' });
+    const res = await fetch(match.url, {
+      headers: {
+        Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`
+      },
+      cache: 'no-store'
+    });
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -97,7 +102,7 @@ export default async function handler(req, res) {
           projects: payload.projects
         }),
         {
-          access: 'public',
+          access: 'private',
           addRandomSuffix: false,
           allowOverwrite: true,
           contentType: 'application/json'
