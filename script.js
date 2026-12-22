@@ -1250,6 +1250,31 @@
     }
   });
 
+  /* ==================== SUBTLE SCROLL-VELOCITY MOTION BLUR ==================== */
+  const appShell = document.querySelector('.app-shell');
+  let lastScrollY = window.scrollY;
+  let scrollBlurTimer = null;
+
+  if (appShell) {
+    window.addEventListener(
+      'scroll',
+      () => {
+        const currentY = window.scrollY;
+        const speed = Math.abs(currentY - lastScrollY);
+        lastScrollY = currentY;
+        const blurPx = Math.min(2.2, speed * 0.04);
+        if (blurPx > 0.25) {
+          appShell.style.filter = `blur(${blurPx.toFixed(2)}px)`;
+        }
+        clearTimeout(scrollBlurTimer);
+        scrollBlurTimer = setTimeout(() => {
+          appShell.style.filter = '';
+        }, 90);
+      },
+      { passive: true }
+    );
+  }
+
   /* ==================== KEYBOARD NAVIGATION ==================== */
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
