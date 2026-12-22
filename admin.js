@@ -106,6 +106,30 @@
     });
   }
 
+  function compressImageFile(file, maxWidth = 900, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(String(reader.result || ''));
+        img.onload = () => {
+          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   function renderProjects() {
     if (!projectsList) return;
     if (!state.projects.length) {
@@ -121,6 +145,10 @@
         <div class="proj-thumb">
           <img src="${escapeAttr(p.image || 'assets/stamp-texture.jpg')}" alt="${escapeAttr(p.title)}" />
           <span class="proj-num">${escapeHtml(p.number || String(idx + 1).padStart(2, '0'))}</span>
+          <label class="proj-cover-btn" title="Upload a new cover photo directly">
+            CHANGE COVER
+            <input type="file" accept="image/*" data-quick-cover hidden />
+          </label>
         </div>
         <div class="proj-body">
           <h3 class="proj-title">${escapeHtml(p.title)}</h3>
@@ -134,6 +162,23 @@
           </div>
         </div>
       `;
+
+      const quickInput = card.querySelector('[data-quick-cover]');
+      quickInput?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const imgEl = card.querySelector('.proj-thumb img');
+        try {
+          const dataUrl = await compressImageFile(file);
+          state.projects[idx].image = dataUrl;
+          if (imgEl) imgEl.src = dataUrl;
+          persist();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          quickInput.value = '';
+        }
+      });
 
       card.querySelector('[data-edit]').addEventListener('click', () => openProjectEditor(idx));
       card.querySelectorAll('[data-move]').forEach((moveBtn) => {
@@ -191,15 +236,18 @@
     editorPreviewImg.src = projectForm.image.value.trim() || 'assets/stamp-texture.jpg';
   });
 
-  editorFile?.addEventListener('change', (e) => {
+  editorFile?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      projectForm.image.value = String(reader.result || '');
-      editorPreviewImg.src = projectForm.image.value;
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await compressImageFile(file);
+      projectForm.image.value = dataUrl;
+      editorPreviewImg.src = dataUrl;
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      editorFile.value = '';
+    }
   });
 
   projectForm?.addEventListener('submit', (e) => {

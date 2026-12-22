@@ -286,6 +286,26 @@ code {
   padding: 2px 7px;
 }
 
+.proj-cover-btn {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--ink);
+  border: var(--border);
+  font-family: var(--font-pixel);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.proj-cover-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
+}
+
 .proj-body {
   padding: 12px 14px;
   display: flex;
