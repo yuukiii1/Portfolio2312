@@ -286,10 +286,16 @@ code {
   padding: 2px 7px;
 }
 
-.proj-cover-btn {
+.proj-cover-actions {
   position: absolute;
   right: 8px;
   bottom: 8px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.proj-cover-btn {
   background: rgba(255, 255, 255, 0.94);
   color: var(--ink);
   border: var(--border);
@@ -303,6 +309,16 @@ code {
 
 .proj-cover-btn:hover {
   background: var(--accent);
+  color: #ffffff;
+}
+
+.proj-cover-remove {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.proj-cover-remove:hover {
+  background: var(--danger);
   color: #ffffff;
 }
 

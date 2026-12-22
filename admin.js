@@ -145,10 +145,15 @@
         <div class="proj-thumb">
           <img src="${escapeAttr(p.image || 'assets/stamp-texture.jpg')}" alt="${escapeAttr(p.title)}" />
           <span class="proj-num">${escapeHtml(p.number || String(idx + 1).padStart(2, '0'))}</span>
-          <label class="proj-cover-btn" title="Upload a new cover photo directly">
-            CHANGE COVER
-            <input type="file" accept="image/*" data-quick-cover hidden />
-          </label>
+          <div class="proj-cover-actions">
+            <label class="proj-cover-btn" title="Upload a new cover photo directly">
+              CHANGE COVER
+              <input type="file" accept="image/*" data-quick-cover hidden />
+            </label>
+            <button class="proj-cover-btn proj-cover-remove" data-remove-cover type="button" title="Reset to default placeholder">
+              REMOVE
+            </button>
+          </div>
         </div>
         <div class="proj-body">
           <h3 class="proj-title">${escapeHtml(p.title)}</h3>
@@ -178,6 +183,13 @@
         } finally {
           quickInput.value = '';
         }
+      });
+
+      card.querySelector('[data-remove-cover]')?.addEventListener('click', () => {
+        state.projects[idx].image = 'assets/stamp-texture.jpg';
+        const imgEl = card.querySelector('.proj-thumb img');
+        if (imgEl) imgEl.src = 'assets/stamp-texture.jpg';
+        persist();
       });
 
       card.querySelector('[data-edit]').addEventListener('click', () => openProjectEditor(idx));
@@ -234,6 +246,11 @@
   editorClose?.addEventListener('click', closeProjectEditor);
   projectForm.image.addEventListener('input', () => {
     editorPreviewImg.src = projectForm.image.value.trim() || 'assets/stamp-texture.jpg';
+  });
+
+  document.getElementById('editor-remove-cover')?.addEventListener('click', () => {
+    projectForm.image.value = 'assets/stamp-texture.jpg';
+    editorPreviewImg.src = 'assets/stamp-texture.jpg';
   });
 
   editorFile?.addEventListener('change', async (e) => {
