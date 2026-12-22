@@ -91,23 +91,29 @@
 
         <div class="about-visual">
           <div id="polaroid-stack" class="polaroid-stack" role="button" tabindex="0" aria-label="Shuffle photo stack" title="Click to shuffle photos">
-            <figure class="polaroid-card" data-caption="01 — HIMACHAL, IN">
-              <img src="assets/about-photo-1.png" alt="Dheeman Shrivastav in front of snow-capped mountains" />
+            <figure class="polaroid-card">
+              <img src="assets/about/about-01.jpeg" alt="Dheeman Shrivastav photo 1" />
             </figure>
-            <figure class="polaroid-card polaroid-card-dark" data-caption="02 — STUDIO ARCHIVE">
-              <img src="assets/stamp-texture.jpg" alt="Dark textured studio archive card" />
-              <div class="polaroid-overlay">ARCHIVE / 02</div>
+            <figure class="polaroid-card">
+              <img src="assets/about/about-02.jpeg" alt="Dheeman Shrivastav photo 2" />
             </figure>
-            <figure class="polaroid-card polaroid-card-dark" data-caption="03 — CONTACT SHEET">
-              <img src="assets/stamp-texture.jpg" alt="Dark textured contact sheet card" />
-              <div class="polaroid-overlay">JPR / DEL</div>
+            <figure class="polaroid-card">
+              <img src="assets/about/about-03.jpeg" alt="Dheeman Shrivastav photo 3" />
             </figure>
-            <figure class="polaroid-card polaroid-card-dark" data-caption="04 — VISUAL NOTES">
-              <img src="assets/stamp-texture.jpg" alt="Dark textured visual notes card" />
-              <div class="polaroid-overlay">NOTES / 26</div>
+            <figure class="polaroid-card">
+              <img src="assets/about/about-04.jpeg" alt="Dheeman Shrivastav photo 4" />
+            </figure>
+            <figure class="polaroid-card">
+              <img src="assets/about/about-05.jpeg" alt="Dheeman Shrivastav photo 5" />
+            </figure>
+            <figure class="polaroid-card">
+              <img src="assets/about/about-06.jpeg" alt="Dheeman Shrivastav photo 6" />
+            </figure>
+            <figure class="polaroid-card">
+              <img src="assets/about/about-07.jpeg" alt="Dheeman Shrivastav photo 7" />
             </figure>
           </div>
-          <p id="polaroid-hint" class="polaroid-hint">CLICK STACK TO SHUFFLE [01/04]</p>
+          <p id="polaroid-hint" class="polaroid-hint">CLICK STACK TO SHUFFLE [01/07]</p>
         </div>
       </div>
 
@@ -125,32 +131,75 @@
       </header>
 
       <div class="contact-stage">
-        <div class="contact-info">
-          <p class="contact-lead">
-            OPEN FOR SELECT COMMISSIONS, BRANDING, VIDEO &amp; CREATIVE DIRECTION.
-          </p>
+        <article class="receipt" aria-label="Contact receipt">
+          <div class="receipt-head">
+            <h3 id="receipt-name" class="receipt-store">DHEEMAN SHRIVASTAV</h3>
+            <p id="receipt-location" class="receipt-sub">JPR/DEL, IN</p>
+            <p class="receipt-sub">MULTIMEDIA · BRANDING · DIRECTION</p>
+          </div>
 
-          <div class="contact-links">
-            <button id="copy-email-btn" class="contact-link-row" type="button" data-email="hello@dheemanshrivastav.com">
-              <span>EMAIL</span>
-              <span class="contact-link-val">hello@dheemanshrivastav.com</span>
+          <hr class="receipt-rule" />
+
+          <div class="receipt-meta">
+            <span>RECEIPT #0026</span>
+            <span id="receipt-date">22 DEC 2026</span>
+          </div>
+          <div class="receipt-meta">
+            <span>CASHIER: DHEEMAN</span>
+            <span id="receipt-status">OPEN *</span>
+          </div>
+
+          <hr class="receipt-rule" />
+
+          <div class="receipt-items">
+            <div class="receipt-col-head">
+              <span>CHANNEL</span>
+              <span>DETAIL</span>
+            </div>
+
+            <button id="copy-email-btn" class="receipt-row" type="button" data-email="hello@dheemanshrivastav.com" title="Click to copy email">
+              <span class="receipt-item-name">01 EMAIL</span>
+              <span class="receipt-item-val">hello@dheemanshrivastav.com</span>
             </button>
-            <a class="contact-link-row" href="https://instagram.com/" target="_blank" rel="noreferrer">
-              <span>INSTAGRAM</span>
-              <span class="contact-link-val">@dheeman.shrivastav ↗</span>
+
+            <a class="receipt-row" href="https://instagram.com/dheeemannn" target="_blank" rel="noreferrer">
+              <span class="receipt-item-name">02 INSTAGRAM</span>
+              <span class="receipt-item-val">@dheeman.shrivastav ↗</span>
             </a>
-            <a class="contact-link-row" href="https://www.behance.net/dheeemannn" target="_blank" rel="noreferrer">
-              <span>BEHANCE</span>
-              <span class="contact-link-val">www.behance.net/dheeemannn ↗</span>
+
+            <a class="receipt-row" href="https://www.behance.net/dheeemannn" target="_blank" rel="noreferrer">
+              <span class="receipt-item-name">03 BEHANCE</span>
+              <span class="receipt-item-val">www.behance.net/dheeemannn ↗</span>
             </a>
-            <a class="contact-link-row" href="https://linkedin.com/" target="_blank" rel="noreferrer">
-              <span>LINKEDIN</span>
-              <span class="contact-link-val">in/dheeman-shrivastav ↗</span>
+
+            <a class="receipt-row" href="https://linkedin.com/" target="_blank" rel="noreferrer">
+              <span class="receipt-item-name">04 LINKEDIN</span>
+              <span class="receipt-item-val">in/dheeman-shrivastav ↗</span>
             </a>
           </div>
 
-          <p id="copy-feedback" class="copy-feedback" aria-live="polite"></p>
-        </div>
+          <hr class="receipt-rule" />
+
+          <div class="receipt-total">
+            <span>TOTAL</span>
+            <span>LET'S WORK</span>
+          </div>
+          <div class="receipt-meta receipt-note">
+            <span>AVAILABILITY</span>
+            <span>SELECT COMMISSIONS</span>
+          </div>
+
+          <p id="copy-feedback" class="copy-feedback receipt-feedback" aria-live="polite"></p>
+
+          <hr class="receipt-rule" />
+
+          <div class="receipt-footer">
+            <div class="receipt-barcode" aria-hidden="true"></div>
+            <p class="receipt-code">DS-2026-JPR-DEL-IN</p>
+            <p class="receipt-thanks">THANK YOU FOR VISITING!</p>
+            <p class="receipt-sub">*** TAP EMAIL TO COPY ***</p>
+          </div>
+        </article>
       </div>
 
       <footer class="page-footer">

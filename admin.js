@@ -2,7 +2,6 @@
   'use strict';
 
   const STORAGE_KEY = 'dheeman_portfolio_data_v1';
-  const INQUIRIES_KEY = 'dheeman_portfolio_inquiries_v1';
   const SESSION_PWD_KEY = 'dheeman_admin_pwd';
 
   let cloudPassword = sessionStorage.getItem(SESSION_PWD_KEY) || '';
@@ -10,17 +9,13 @@
 
   let state = {
     settings: {},
-    tracks: [],
-    projects: [],
-    inquiries: []
+    projects: []
   };
 
   let editingProjectIdx = null;
-  let activeLeadFilter = 'ALL';
 
   const saveBadge = document.getElementById('save-badge');
   const countProjects = document.getElementById('count-projects');
-  const countInquiries = document.getElementById('count-inquiries');
 
   /* ==================== LOAD / SAVE ==================== */
   async function loadData() {
@@ -34,30 +29,20 @@
 
     const localRaw = localStorage.getItem(STORAGE_KEY);
     const localData = localRaw ? JSON.parse(localRaw) : null;
-    const localInqRaw = localStorage.getItem(INQUIRIES_KEY);
-    const localInq = localInqRaw ? JSON.parse(localInqRaw) : null;
 
     state = {
       settings: localData?.settings || base?.settings || {
         name: 'DHEEMAN SHRIVASTAV',
         location: 'JPR/DEL, IN',
         commissionOpen: true,
-        listenbrainzUsername: '',
+        resumeUrl: 'assets/resume.pdf',
         age: '23',
         sex: 'MALE',
         bio: '',
         email: 'hello@dheemanshrivastav.com',
         behanceUrl: 'https://www.behance.net/dheeemannn'
       },
-      tracks: localData?.tracks || base?.tracks || ['[SONG NAME:ARTIST NAME]'],
-      projects: localData?.projects || base?.projects || [],
-      inquiries: Array.isArray(localInq)
-        ? localInq
-        : Array.isArray(localData?.inquiries)
-          ? localData.inquiries
-          : Array.isArray(base?.inquiries)
-            ? base.inquiries
-            : []
+      projects: localData?.projects || base?.projects || []
     };
 
     if (localData) {
@@ -71,7 +56,6 @@
 
   function persist(markDirty = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    localStorage.setItem(INQUIRIES_KEY, JSON.stringify(state.inquiries));
     if (markDirty) setBadge('LOCAL DRAFT', true);
     updateCounts();
   }
@@ -84,13 +68,11 @@
 
   function updateCounts() {
     if (countProjects) countProjects.textContent = String(state.projects.length);
-    if (countInquiries) countInquiries.textContent = String(state.inquiries.length);
   }
 
   function renderAll() {
     updateCounts();
     renderProjects();
-    renderInquiries();
     populateSettings();
   }
 
@@ -253,98 +235,6 @@
     closeProjectEditor();
   });
 
-  /* ==================== INQUIRIES (CRM) ==================== */
-  const inquiriesList = document.getElementById('inquiries-list');
-  const leadEditor = document.getElementById('lead-editor');
-  const leadForm = document.getElementById('lead-form');
-
-  document.querySelectorAll('.filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      activeLeadFilter = btn.dataset.status;
-      document.querySelectorAll('.filter-btn').forEach((b) => b.classList.toggle('active', b === btn));
-      renderInquiries();
-    });
-  });
-
-  function renderInquiries() {
-    if (!inquiriesList) return;
-    const filtered = state.inquiries.filter(
-      (inq) => activeLeadFilter === 'ALL' || inq.status === activeLeadFilter
-    );
-
-    if (!filtered.length) {
-      inquiriesList.innerHTML =
-        '<div class="empty-state">NO INQUIRIES YET. SUBMISSIONS FROM THE CONTACT FORM APPEAR HERE.</div>';
-      return;
-    }
-
-    inquiriesList.innerHTML = '';
-    filtered.forEach((inq) => {
-      const card = document.createElement('article');
-      card.className = 'lead-card';
-      card.innerHTML = `
-        <div>
-          <h3 class="lead-name">${escapeHtml(inq.name)}</h3>
-          <p class="lead-meta">${escapeHtml(inq.email)} · ${escapeHtml(inq.createdAt || '')}</p>
-          <p>${escapeHtml(inq.message)}</p>
-          <textarea class="lead-notes" rows="2" placeholder="Private CRM notes...">${escapeHtml(inq.notes || '')}</textarea>
-        </div>
-        <div class="lead-controls">
-          <select aria-label="Lead status">
-            ${['NEW', 'IN PROGRESS', 'REPLIED', 'ARCHIVED']
-              .map((s) => `<option value="${s}" ${inq.status === s ? 'selected' : ''}>${s}</option>`)
-              .join('')}
-          </select>
-          <button class="btn btn-sm btn-danger" type="button">DELETE</button>
-        </div>
-      `;
-
-      card.querySelector('select').addEventListener('change', (e) => {
-        inq.status = e.target.value;
-        persist();
-        renderInquiries();
-      });
-
-      card.querySelector('.lead-notes').addEventListener('change', (e) => {
-        inq.notes = e.target.value;
-        persist();
-      });
-
-      card.querySelector('.btn-danger').addEventListener('click', () => {
-        if (!confirm('Delete this inquiry?')) return;
-        state.inquiries = state.inquiries.filter((x) => x.id !== inq.id);
-        persist();
-        renderInquiries();
-      });
-
-      inquiriesList.appendChild(card);
-    });
-  }
-
-  document.getElementById('add-inquiry-btn')?.addEventListener('click', () => {
-    leadForm.reset();
-    leadEditor.hidden = false;
-  });
-  document.getElementById('lead-close')?.addEventListener('click', () => {
-    leadEditor.hidden = true;
-  });
-
-  leadForm?.addEventListener('submit', (e) => {
-    e.preventDefault();
-    state.inquiries.unshift({
-      id: Date.now(),
-      name: leadForm.name.value.trim(),
-      email: leadForm.email.value.trim(),
-      message: leadForm.message.value.trim(),
-      status: leadForm.status.value,
-      notes: '',
-      createdAt: new Date().toLocaleDateString('en-IN')
-    });
-    persist();
-    renderInquiries();
-    leadEditor.hidden = true;
-  });
-
   /* ==================== SETTINGS ==================== */
   const settingsForm = document.getElementById('settings-form');
   const settingsFeedback = document.getElementById('settings-feedback');
@@ -396,9 +286,7 @@
         if (!parsed.projects || !Array.isArray(parsed.projects)) throw new Error('Invalid format');
         state = {
           settings: parsed.settings || state.settings,
-          tracks: Array.isArray(parsed.tracks) ? parsed.tracks : state.tracks,
-          projects: parsed.projects,
-          inquiries: Array.isArray(parsed.inquiries) ? parsed.inquiries : []
+          projects: parsed.projects
         };
         persist();
         renderAll();
@@ -413,7 +301,6 @@
   document.getElementById('reset-btn')?.addEventListener('click', () => {
     if (!confirm('Discard local browser draft and reload from hosted data.json?')) return;
     localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(INQUIRIES_KEY);
     loadData();
   });
 
@@ -491,9 +378,7 @@
         const data = await fetchCloudAdminData(cloudPassword);
         state = {
           settings: data.settings || state.settings,
-          tracks: Array.isArray(data.tracks) ? data.tracks : state.tracks,
-          projects: Array.isArray(data.projects) ? data.projects : state.projects,
-          inquiries: Array.isArray(data.inquiries) ? data.inquiries : state.inquiries
+          projects: Array.isArray(data.projects) ? data.projects : state.projects
         };
         persist(false);
         setBadge('LIVE SYNCED', false);
@@ -523,9 +408,7 @@
       sessionStorage.setItem(SESSION_PWD_KEY, pwd);
       state = {
         settings: data.settings || state.settings,
-        tracks: Array.isArray(data.tracks) ? data.tracks : state.tracks,
-        projects: Array.isArray(data.projects) ? data.projects : state.projects,
-        inquiries: Array.isArray(data.inquiries) ? data.inquiries : []
+        projects: Array.isArray(data.projects) ? data.projects : state.projects
       };
       persist(false);
       updateCloudUi();
@@ -547,9 +430,7 @@
         cloudConnected = true;
         state = {
           settings: data.settings || state.settings,
-          tracks: Array.isArray(data.tracks) ? data.tracks : state.tracks,
-          projects: Array.isArray(data.projects) ? data.projects : state.projects,
-          inquiries: Array.isArray(data.inquiries) ? data.inquiries : []
+          projects: Array.isArray(data.projects) ? data.projects : state.projects
         };
         persist(false);
         updateCloudUi();

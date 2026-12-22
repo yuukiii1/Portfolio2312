@@ -22,7 +22,6 @@
 
   <nav class="admin-tabs" aria-label="Admin sections">
     <button class="tab-btn active" data-tab="projects" type="button">PROJECTS (<span id="count-projects">0</span>)</button>
-    <button class="tab-btn" data-tab="inquiries" type="button">INQUIRIES (<span id="count-inquiries">0</span>)</button>
     <button class="tab-btn" data-tab="settings" type="button">PROFILE &amp; SETTINGS</button>
     <button class="tab-btn" data-tab="data" type="button">IMPORT / BACKUP</button>
   </nav>
@@ -36,22 +35,6 @@
       </div>
 
       <div id="projects-list" class="projects-list"></div>
-    </section>
-
-    <!-- ==================== INQUIRIES (CRM) TAB ==================== -->
-    <section id="tab-inquiries" class="tab-panel" hidden>
-      <div class="panel-bar">
-        <div class="filter-group">
-          <button class="filter-btn active" data-status="ALL" type="button">ALL</button>
-          <button class="filter-btn" data-status="NEW" type="button">NEW</button>
-          <button class="filter-btn" data-status="IN PROGRESS" type="button">IN PROGRESS</button>
-          <button class="filter-btn" data-status="REPLIED" type="button">REPLIED</button>
-          <button class="filter-btn" data-status="ARCHIVED" type="button">ARCHIVED</button>
-        </div>
-        <button id="add-inquiry-btn" class="btn btn-outline" type="button">+ LOG CLIENT LEAD</button>
-      </div>
-
-      <div id="inquiries-list" class="inquiries-list"></div>
     </section>
 
     <!-- ==================== SETTINGS TAB ==================== -->
@@ -213,42 +196,6 @@
     </form>
   </div>
 
-  <!-- ==================== LEAD / INQUIRY MODAL ==================== -->
-  <div id="lead-editor" class="editor-backdrop" hidden>
-    <form id="lead-form" class="editor-card editor-card-sm">
-      <div class="editor-head">
-        <h2>LOG CLIENT LEAD</h2>
-        <button id="lead-close" class="btn btn-outline" type="button">CLOSE [X]</button>
-      </div>
-      <div class="editor-fields">
-        <label class="field">
-          <span>CLIENT NAME</span>
-          <input name="name" type="text" required />
-        </label>
-        <label class="field">
-          <span>EMAIL</span>
-          <input name="email" type="email" required />
-        </label>
-        <label class="field">
-          <span>PROJECT BRIEF</span>
-          <textarea name="message" rows="3" required></textarea>
-        </label>
-        <label class="field">
-          <span>STATUS</span>
-          <select name="status">
-            <option value="NEW">NEW</option>
-            <option value="IN PROGRESS">IN PROGRESS</option>
-            <option value="REPLIED">REPLIED</option>
-            <option value="ARCHIVED">ARCHIVED</option>
-          </select>
-        </label>
-      </div>
-      <div class="form-actions">
-        <button class="btn btn-accent" type="submit">SAVE LEAD</button>
-      </div>
-    </form>
-  </div>
-
   <!-- ==================== CLOUD LOGIN MODAL ==================== -->
   <div id="cloud-login-modal" class="editor-backdrop" hidden>
     <form id="cloud-login-form" class="editor-card editor-card-sm">
@@ -257,7 +204,7 @@
         <button id="cloud-login-close" class="btn btn-outline" type="button">CLOSE [X]</button>
       </div>
       <p class="tiny-note">
-        Enter the <code>ADMIN_PASSWORD</code> environment variable configured on Netlify to load inquiries and publish live changes 24/7.
+        Enter the <code>ADMIN_PASSWORD</code> environment variable configured on Netlify to publish live changes 24/7.
       </p>
       <label class="field">
         <span>ADMIN PASSWORD</span>

@@ -120,10 +120,14 @@
       if (heroName) heroName.textContent = settings.name;
       const nameDd = document.querySelector('.about-meta div:nth-child(1) dd');
       if (nameDd) nameDd.textContent = settings.name;
+      const receiptName = document.getElementById('receipt-name');
+      if (receiptName) receiptName.textContent = settings.name;
     }
     if (settings.location) {
       const loc = document.querySelector('.hero-location');
       if (loc) loc.textContent = settings.location;
+      const receiptLoc = document.getElementById('receipt-location');
+      if (receiptLoc) receiptLoc.textContent = settings.location;
     }
     if (settings.resumeUrl) {
       const resumeBtn = document.getElementById('resume-btn');
@@ -148,36 +152,42 @@
           ? 'COMMISSION OPEN: <span class="status-star" aria-hidden="true">*</span>'
           : 'COMMISSION CLOSED: <span style="color:#d45d2a">*</span>';
       }
+      const receiptStatus = document.getElementById('receipt-status');
+      if (receiptStatus) {
+        receiptStatus.innerHTML = settings.commissionOpen
+          ? 'OPEN <span style="color:#18c934">*</span>'
+          : 'CLOSED <span style="color:#d45d2a">*</span>';
+      }
     }
     if (settings.email) {
       const btn = document.getElementById('copy-email-btn');
       if (btn) {
         btn.dataset.email = settings.email;
-        const val = btn.querySelector('.contact-link-val');
+        const val = btn.querySelector('.receipt-item-val');
         if (val) val.textContent = settings.email;
       }
     }
     if (settings.instagramUrl || settings.instagramLabel) {
-      const ig = document.querySelector('.contact-links a:nth-of-type(1)');
+      const ig = document.querySelector('.receipt-items a:nth-of-type(1)');
       if (ig) {
         if (settings.instagramUrl) ig.href = settings.instagramUrl;
-        const val = ig.querySelector('.contact-link-val');
+        const val = ig.querySelector('.receipt-item-val');
         if (val && settings.instagramLabel) val.textContent = `${settings.instagramLabel} ↗`;
       }
     }
     if (settings.behanceUrl || settings.behanceLabel) {
-      const be = document.querySelector('.contact-links a:nth-of-type(2)');
+      const be = document.querySelector('.receipt-items a:nth-of-type(2)');
       if (be) {
         if (settings.behanceUrl) be.href = settings.behanceUrl;
-        const val = be.querySelector('.contact-link-val');
+        const val = be.querySelector('.receipt-item-val');
         if (val && settings.behanceLabel) val.textContent = `${settings.behanceLabel} ↗`;
       }
     }
     if (settings.linkedinUrl || settings.linkedinLabel) {
-      const li = document.querySelector('.contact-links a:nth-of-type(3)');
+      const li = document.querySelector('.receipt-items a:nth-of-type(3)');
       if (li) {
         if (settings.linkedinUrl) li.href = settings.linkedinUrl;
-        const val = li.querySelector('.contact-link-val');
+        const val = li.querySelector('.receipt-item-val');
         if (val && settings.linkedinLabel) val.textContent = `${settings.linkedinLabel} ↗`;
       }
     }
@@ -228,6 +238,8 @@
   /* ==================== LIVE INDIA CLOCK ==================== */
   const clockEls = document.querySelectorAll('.live-clock');
 
+  const receiptDateEl = document.getElementById('receipt-date');
+
   function updateClock() {
     const now = new Date();
     const formatted = new Intl.DateTimeFormat('en-US', {
@@ -241,6 +253,16 @@
     clockEls.forEach((el) => {
       el.textContent = label;
     });
+    if (receiptDateEl) {
+      receiptDateEl.textContent = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata',
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      })
+        .format(now)
+        .toUpperCase();
+    }
   }
 
   updateClock();
@@ -382,8 +404,7 @@
     function applyStackOrder() {
       order.forEach((cardIdx, pos) => {
         const card = cards[cardIdx];
-        card.classList.remove('pos-0', 'pos-1', 'pos-2', 'pos-3');
-        card.classList.add(`pos-${pos}`);
+        card.className = `polaroid-card pos-${pos}`;
       });
       if (polaroidHint) {
         const num = String(order[0] + 1).padStart(2, '0');
