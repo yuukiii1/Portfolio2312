@@ -352,23 +352,18 @@
   function populateSettings() {
     if (!settingsForm) return;
     const s = state.settings;
-    ['name', 'location', 'age', 'sex', 'email', 'listenbrainzUsername', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
+    ['name', 'location', 'age', 'sex', 'email', 'resumeUrl', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
       if (settingsForm[key]) settingsForm[key].value = s[key] || '';
     });
     settingsForm.commissionOpen.checked = s.commissionOpen !== false;
-    settingsForm.tracks.value = (state.tracks || []).join('\n');
   }
 
   settingsForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    ['name', 'location', 'age', 'sex', 'email', 'listenbrainzUsername', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
+    ['name', 'location', 'age', 'sex', 'email', 'resumeUrl', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
       if (settingsForm[key]) state.settings[key] = settingsForm[key].value.trim();
     });
     state.settings.commissionOpen = settingsForm.commissionOpen.checked;
-    state.tracks = settingsForm.tracks.value
-      .split('\n')
-      .map((l) => l.trim())
-      .filter(Boolean);
     persist();
     if (settingsFeedback) {
       settingsFeedback.textContent = 'SETTINGS SAVED LOCALLY. EXPORT DATA.JSON TO PUBLISH.';

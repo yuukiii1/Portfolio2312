@@ -20,11 +20,7 @@
   <main class="app-shell">
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="view view-home active" aria-label="Home">
-      <header class="home-top">
-        <button id="now-playing-btn" class="micro-btn now-playing" type="button" title="Click to cycle track">
-          <span id="now-playing-text">[SONG NAME:ARTIST NAME]</span>
-        </button>
-      </header>
+      <header class="home-top"></header>
 
       <div class="home-center">
         <h1 class="hero-name">DHEEMAN SHRIVASTAV</h1>
@@ -35,6 +31,10 @@
           <button class="nav-cell" data-target="about" type="button">ABOUT</button>
           <button class="nav-cell nav-cell-accent" data-target="contact" type="button">CONTACT</button>
         </nav>
+
+        <a id="resume-btn" class="resume-btn" href="assets/resume.pdf" download>
+          DOWNLOAD RESUME ↓
+        </a>
       </div>
 
       <footer class="home-footer">
@@ -151,23 +151,6 @@
 
           <p id="copy-feedback" class="copy-feedback" aria-live="polite"></p>
         </div>
-
-        <form id="contact-form" class="contact-form" novalidate>
-          <label class="field-group">
-            <span class="field-label">NAME</span>
-            <input type="text" name="name" placeholder="YOUR NAME" required />
-          </label>
-          <label class="field-group">
-            <span class="field-label">EMAIL</span>
-            <input type="email" name="email" placeholder="YOU@DOMAIN.COM" required />
-          </label>
-          <label class="field-group">
-            <span class="field-label">PROJECT BRIEF</span>
-            <textarea name="message" rows="4" placeholder="TELL ME ABOUT YOUR PROJECT..." required></textarea>
-          </label>
-          <button class="submit-btn" type="submit">SEND MESSAGE</button>
-          <p id="form-feedback" class="form-feedback" aria-live="polite"></p>
-        </form>
       </div>
 
       <footer class="page-footer">

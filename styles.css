@@ -227,6 +227,30 @@ body {
   color: #ffffff;
 }
 
+.resume-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 0 26px;
+  height: clamp(42px, 3.8vw, 50px);
+  border: var(--border);
+  background: var(--accent);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(16px, 1.35vw, 20px);
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.resume-btn:hover {
+  background: var(--accent-hover);
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+
 .home-footer {
   display: flex;
   justify-content: space-between;
@@ -618,12 +642,11 @@ body {
 .contact-stage {
   flex: 1;
   width: 100%;
-  max-width: 1040px;
+  max-width: 680px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: clamp(32px, 5vw, 80px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   padding: clamp(20px, 3vw, 40px) 0;
 }
 
