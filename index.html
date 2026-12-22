@@ -20,7 +20,11 @@
   <main class="app-shell">
     <!-- ==================== HOME VIEW ==================== -->
     <section id="view-home" class="view view-home active" aria-label="Home">
+      <!-- Click-anywhere archival ink stamps layer -->
+      <div id="ink-stamp-layer" class="ink-stamp-layer" aria-hidden="true"></div>
+
       <header class="home-top">
+        <span class="micro-text home-stamp-hint">[CLICK ANYWHERE TO STAMP]</span>
         <a id="resume-btn" class="resume-btn" href="assets/resume.pdf" download>
           RESUME ↓
         </a>
@@ -31,9 +35,24 @@
         <p class="hero-location">JPR/DEL, IN</p>
 
         <nav class="hero-nav" aria-label="Primary navigation">
-          <button class="nav-cell" data-target="work" type="button">WORK</button>
-          <button class="nav-cell" data-target="about" type="button">ABOUT</button>
-          <button class="nav-cell nav-cell-accent" data-target="contact" type="button">CONTACT</button>
+          <button class="nav-cell" data-target="work" type="button">
+            WORK
+            <span class="btn-receipt" aria-hidden="true">
+              <span class="btn-receipt-desc">Selected branding, poster, and visual design works.</span>
+            </span>
+          </button>
+          <button class="nav-cell" data-target="about" type="button">
+            ABOUT
+            <span class="btn-receipt" aria-hidden="true">
+              <span class="btn-receipt-desc">A quick look at who I am and a stack of random photos.</span>
+            </span>
+          </button>
+          <button class="nav-cell nav-cell-accent" data-target="contact" type="button">
+            CONTACT
+            <span class="btn-receipt" aria-hidden="true">
+              <span class="btn-receipt-desc">A single bill that consist of all my contact information.</span>
+            </span>
+          </button>
         </nav>
       </div>
 
@@ -79,15 +98,19 @@
             <div><dt>NAME:</dt><dd>DHEEMAN SHRIVASTAV</dd></div>
             <div><dt>AGE:</dt><dd>23</dd></div>
             <div><dt>SEX:</dt><dd>MALE</dd></div>
+            <div><dt>TOOLKIT:</dt><dd><button class="redacted" type="button" aria-label="Click to reveal toolkit">PS · AI · AE · PR</button></dd></div>
+            <div><dt>BASE:</dt><dd><button class="redacted" type="button" aria-label="Click to reveal base">JAIPUR / DELHI, IN</button></dd></div>
           </dl>
 
           <p class="about-bio">
             Hi there! I specialize in multimedia design, branding, and visual
             storytelling, blending graphic design, video, and creative direction
             to craft meaningful and engaging experiences. I love exploring
-            experimental techniques, unique color palettes, and fresh approaches
-            that push the boundaries of visual communication.
+            <button class="redacted" type="button" aria-label="Click to reveal text">experimental techniques</button>,
+            <button class="redacted" type="button" aria-label="Click to reveal text">unique color palettes</button>,
+            and fresh approaches that push the boundaries of visual communication.
           </p>
+          <p class="redacted-hint">[SCRATCH BLACK BARS WITH CURSOR TO DECLASSIFY]</p>
         </div>
 
         <div class="about-visual">
@@ -209,27 +232,48 @@
     </section>
   </main>
 
-  <!-- ==================== PROJECT LIGHTBOX MODAL ==================== -->
+  <!-- ==================== DOSSIER / CASE FILE MODAL ==================== -->
   <div id="project-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
-    <div class="modal-card">
-      <div class="modal-header">
-        <span id="modal-index" class="micro-text">01 / 12</span>
-        <button id="modal-close" class="modal-close" type="button" aria-label="Close project preview">CLOSE [X]</button>
+    <div class="dossier-shell">
+      <div class="dossier-tab">
+        <span id="modal-tab-label">CASE FILE // DS-01</span>
       </div>
-      <div class="modal-body">
-        <div class="modal-media stamp-frame">
-          <div class="stamp-inner">
-            <img id="modal-img" src="assets/stamp-texture.jpg" alt="" />
+      <div class="modal-card dossier-card">
+        <div class="modal-header dossier-header">
+          <div class="dossier-header-left">
+            <span id="modal-index" class="micro-text">01 / 10</span>
+            <span class="dossier-stamp" aria-hidden="true">ARCHIVED</span>
+          </div>
+          <div class="dossier-header-actions">
+            <button id="modal-print" class="modal-close" type="button" aria-label="Print project dossier">PRINT FILE</button>
+            <button id="modal-close" class="modal-close" type="button" aria-label="Close project preview">CLOSE [X]</button>
           </div>
         </div>
-        <div class="modal-details">
-          <h3 id="modal-title" class="modal-title">PROJECT TITLE</h3>
-          <p id="modal-meta" class="micro-text modal-meta">BRANDING — 2026</p>
-          <p id="modal-desc" class="modal-desc"></p>
-          <a id="modal-behance" class="modal-behance" href="#" target="_blank" rel="noreferrer">VIEW ON BEHANCE ↗</a>
-          <div class="modal-nav">
-            <button id="modal-prev" class="nav-cell" type="button">&lt; PREV</button>
-            <button id="modal-next" class="nav-cell nav-cell-accent" type="button">NEXT &gt;</button>
+        <div class="modal-body">
+          <div class="modal-media stamp-frame">
+            <div class="stamp-inner">
+              <img id="modal-img" src="assets/stamp-texture.jpg" alt="" />
+            </div>
+          </div>
+          <div class="modal-details">
+            <h3 id="modal-title" class="modal-title">PROJECT TITLE</h3>
+
+            <dl class="dossier-meta-grid">
+              <div><dt>FILE NO.</dt><dd id="modal-file-no">DS-01</dd></div>
+              <div><dt>YEAR</dt><dd id="modal-year">2026</dd></div>
+              <div><dt>CATEGORY</dt><dd id="modal-category">BRANDING</dd></div>
+              <div><dt>STATUS</dt><dd>PUBLISHED</dd></div>
+            </dl>
+
+            <p id="modal-meta" class="micro-text modal-meta" hidden>BRANDING — 2026</p>
+            <p id="modal-desc" class="modal-desc"></p>
+
+            <a id="modal-behance" class="modal-behance" href="#" target="_blank" rel="noreferrer">VIEW ON BEHANCE ↗</a>
+
+            <div class="modal-nav">
+              <button id="modal-prev" class="nav-cell" type="button">&lt; PREV</button>
+              <button id="modal-next" class="nav-cell nav-cell-accent" type="button">NEXT &gt;</button>
+            </div>
           </div>
         </div>
       </div>

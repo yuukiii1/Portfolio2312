@@ -282,7 +282,12 @@
       if (!section) return;
       if (name === target) {
         section.hidden = false;
-        requestAnimationFrame(() => section.classList.add('active'));
+        requestAnimationFrame(() => {
+          section.classList.add('active');
+          if (target === 'about' && typeof refreshScratchBars === 'function') {
+            refreshScratchBars();
+          }
+        });
       } else {
         section.classList.remove('active');
         section.hidden = true;
@@ -453,9 +458,20 @@
     });
   }
 
+  const modalTabLabel = document.getElementById('modal-tab-label');
+  const modalFileNo = document.getElementById('modal-file-no');
+  const modalYear = document.getElementById('modal-year');
+  const modalCategory = document.getElementById('modal-category');
+  const modalPrint = document.getElementById('modal-print');
+
   function openModal(idx) {
     activeProjectIdx = (idx + PROJECTS.length) % PROJECTS.length;
     const p = PROJECTS[activeProjectIdx];
+    const fileCode = `DS-${p.number}`;
+    if (modalTabLabel) modalTabLabel.textContent = `CASE FILE // ${fileCode}`;
+    if (modalFileNo) modalFileNo.textContent = fileCode;
+    if (modalYear) modalYear.textContent = p.year || '—';
+    if (modalCategory) modalCategory.textContent = p.category || 'PROJECT';
     modalIndex.textContent = `${p.number} / ${String(PROJECTS.length).padStart(2, '0')}`;
     modalImg.src = p.image;
     modalImg.alt = p.title;
@@ -472,6 +488,7 @@
     modal.hidden = true;
   }
 
+  if (modalPrint) modalPrint.addEventListener('click', () => window.print());
   if (modalClose) modalClose.addEventListener('click', closeModal);
   if (modalPrev) modalPrev.addEventListener('click', () => openModal(activeProjectIdx - 1));
   if (modalNext) modalNext.addEventListener('click', () => openModal(activeProjectIdx + 1));
@@ -483,6 +500,167 @@
 
   renderWorkGrid();
   hydrateFromDataSource();
+
+  /* ==================== REDACTED SCRATCH-OFF REVEALS ==================== */
+  const scratchInitters = [];
+
+  function initRedactedBar(btn) {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'redacted-scratch';
+    canvas.setAttribute('aria-hidden', 'true');
+    btn.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    let lastPos = null;
+    let isScratching = false;
+    let moveTicks = 0;
+
+    let logicalW = 0;
+    let logicalH = 0;
+
+    function paintMarkerCover(force = false) {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      if (!force && Math.abs(rect.width - logicalW) < 1 && Math.abs(rect.height - logicalH) < 1) {
+        return;
+      }
+
+      logicalW = rect.width;
+      logicalH = rect.height;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.round(logicalW * dpr));
+      canvas.height = Math.max(1, Math.round(logicalH * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(0, 0, logicalW, logicalH);
+
+      // Solid black marker fill
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(0, 0, logicalW, logicalH);
+
+      // Subtle dry-marker scratch grain
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      for (let i = 0; i < 24; i += 1) {
+        const y = Math.random() * logicalH;
+        ctx.fillRect(0, y, logicalW, 0.8);
+      }
+      btn.classList.remove('revealed');
+    }
+
+    function getLocalPos(e) {
+      const r = canvas.getBoundingClientRect();
+      const scaleX = r.width ? logicalW / r.width : 1;
+      const scaleY = r.height ? logicalH / r.height : 1;
+      return {
+        x: (e.clientX - r.left) * scaleX,
+        y: (e.clientY - r.top) * scaleY
+      };
+    }
+
+    function scratchAt(pos) {
+      if (btn.classList.contains('revealed')) return;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const from = lastPos || pos;
+      // Primary rough eraser stroke
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+
+      // Secondary dry-scratch bristle marks
+      ctx.lineWidth = 3.5;
+      for (let i = 0; i < 2; i += 1) {
+        const ox = (Math.random() - 0.5) * 9;
+        const oy = (Math.random() - 0.5) * 9;
+        ctx.beginPath();
+        ctx.moveTo(from.x + ox, from.y + oy);
+        ctx.lineTo(pos.x - ox * 0.5, pos.y + oy * 0.5);
+        ctx.stroke();
+      }
+      lastPos = pos;
+
+      moveTicks += 1;
+      if (moveTicks % 6 === 0) {
+        checkCleared();
+      }
+    }
+
+    function checkCleared() {
+      const w = canvas.width;
+      const h = canvas.height;
+      if (!w || !h) return;
+      const pixels = ctx.getImageData(0, 0, w, h).data;
+      let cleared = 0;
+      const step = 16;
+      let total = 0;
+      for (let i = 3; i < pixels.length; i += 4 * step) {
+        total += 1;
+        if (pixels[i] < 128) cleared += 1;
+      }
+      if (total > 0 && cleared / total > 0.55) {
+        btn.classList.add('revealed');
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      isScratching = true;
+      lastPos = getLocalPos(e);
+      scratchAt(lastPos);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      // Scratch simply by sweeping the cursor across (or dragging on touch)
+      if (e.pointerType === 'mouse' || isScratching) {
+        scratchAt(getLocalPos(e));
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      lastPos = null;
+      isScratching = false;
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      isScratching = false;
+      lastPos = null;
+      checkCleared();
+    });
+
+    // Click toggles full reveal/re-cover for accessibility
+    btn.addEventListener('click', () => {
+      if (btn.classList.contains('revealed')) {
+        paintMarkerCover(true);
+      } else {
+        btn.classList.add('revealed');
+      }
+    });
+
+    scratchInitters.push(paintMarkerCover);
+  }
+
+  document.querySelectorAll('.redacted').forEach(initRedactedBar);
+
+  function refreshScratchBars() {
+    scratchInitters.forEach((fn) => fn());
+  }
+
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      if (currentView === 'about') refreshScratchBars();
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    if (currentView === 'about') refreshScratchBars();
+  });
+
+  if (currentView === 'about') {
+    requestAnimationFrame(refreshScratchBars);
+  }
 
   /* ==================== POLAROID STACK SHUFFLE ==================== */
   const stack = document.getElementById('polaroid-stack');
@@ -518,6 +696,52 @@
         shuffleStack();
       }
     });
+  }
+
+  /* ==================== HOME INTERACTIONS (STAMPS & GHOST PREVIEWS) ==================== */
+  const homeView = document.getElementById('view-home');
+  const inkStampLayer = document.getElementById('ink-stamp-layer');
+  const STAMP_LABELS = [
+    'ARCHIVED',
+    'CONFIDENTIAL',
+    'DS *',
+    'HIRE ME',
+    'IK YOU ARE ENJOYING IT',
+    'BHENCH*D',
+    'TMKC LAWDE BAS KAR'
+  ];
+  let stampLabelIdx = 0;
+
+  if (homeView && inkStampLayer) {
+    homeView.addEventListener('click', (e) => {
+      // Ignore clicks on buttons, links, nav bar, header, or footer
+      if (e.target.closest('button, a, .hero-nav, .home-top, .home-footer')) return;
+
+      const rect = homeView.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+
+      const mark = document.createElement('span');
+      const useDark = stampLabelIdx % 3 === 1;
+      mark.className = `ink-stamp${useDark ? ' ink-stamp-dark' : ''}`;
+      mark.textContent = STAMP_LABELS[stampLabelIdx % STAMP_LABELS.length];
+      stampLabelIdx += 1;
+
+      const rot = (Math.random() * 24 - 12).toFixed(1);
+      mark.style.left = `${x}px`;
+      mark.style.top = `${y}px`;
+      mark.style.setProperty('--stamp-rot', `${rot}deg`);
+
+      inkStampLayer.appendChild(mark);
+
+      // Keep DOM clean
+      while (inkStampLayer.children.length > 14) {
+        inkStampLayer.firstElementChild.remove();
+      }
+
+      setTimeout(() => mark.remove(), 5600);
+    });
+
   }
 
   /* ==================== CONTACT INTERACTIONS ==================== */
