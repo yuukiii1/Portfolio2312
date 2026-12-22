@@ -309,6 +309,9 @@
           if (target === 'about' && typeof refreshScratchBars === 'function') {
             refreshScratchBars();
           }
+          if (target === 'home' && typeof playHeroNameJitter === 'function' && loaderHidden) {
+            playHeroNameJitter();
+          }
         });
       } else {
         section.classList.remove('active');
@@ -620,6 +623,48 @@
     loaderStampEl.classList.add('is-slam');
   }
 
+  /* ==================== HERO NAME JITTER DECODE (0.5s) ==================== */
+  const heroNameEl = document.querySelector('.hero-name');
+  const JITTER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*#/+';
+  let jitterRafId = null;
+
+  function playHeroNameJitter() {
+    if (!heroNameEl) return;
+    const finalText = heroNameEl.dataset.finalText || heroNameEl.textContent.trim();
+    heroNameEl.dataset.finalText = finalText;
+    if (jitterRafId) cancelAnimationFrame(jitterRafId);
+
+    const duration = 500;
+    const start = performance.now();
+
+    function frame(now) {
+      const progress = Math.min(1, (now - start) / duration);
+      const lockedCount = Math.floor(progress * finalText.length);
+      let out = '';
+
+      for (let i = 0; i < finalText.length; i += 1) {
+        const ch = finalText[i];
+        if (ch === ' ' || i < lockedCount) {
+          out += ch;
+        } else {
+          out += JITTER_CHARS[Math.floor(Math.random() * JITTER_CHARS.length)];
+        }
+      }
+
+      heroNameEl.textContent = out;
+      if (progress < 1) {
+        jitterRafId = requestAnimationFrame(frame);
+      } else {
+        heroNameEl.textContent = finalText;
+        jitterRafId = null;
+      }
+    }
+
+    jitterRafId = requestAnimationFrame(frame);
+  }
+
+  heroNameEl?.addEventListener('mouseenter', playHeroNameJitter);
+
   function finishLoader() {
     if (loaderHidden || !archiveLoader) return;
     loaderHidden = true;
@@ -627,6 +672,7 @@
     slamStamp('APPROVED');
     setTimeout(() => {
       archiveLoader.classList.add('is-done');
+      if (currentView === 'home') playHeroNameJitter();
       setTimeout(() => archiveLoader.remove(), 380);
     }, 340);
   }
