@@ -3,9 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Portfolio website and standalone cloud CRM powered by Netlify Functions and Netlify Blobs",
+  "description": "Portfolio website and standalone cloud admin powered by Vercel Functions and Vercel Blob",
   "dependencies": {
-    "@netlify/blobs": "^8.1.0",
-    "@netlify/functions": "^3.0.0"
+    "@vercel/blob": "^1.1.1"
   }
 }
