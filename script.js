@@ -481,7 +481,7 @@
       btn.innerHTML = `
         <div class="stamp-frame">
           <div class="stamp-inner">
-            <img src="${project.image}" alt="${project.title}" loading="lazy" draggable="false" />
+            <img src="${project.image}" alt="${project.title}" loading="lazy" decoding="async" draggable="false" />
             <div class="stamp-overlay">
               <div class="stamp-overlay-meta">
                 <div class="stamp-title">${project.title}</div>
@@ -538,7 +538,37 @@
   }
 
   renderWorkGrid();
-  hydrateFromDataSource();
+
+  /* ==================== ARCHIVAL LOADER (HIDES FETCH / FONT DELAYS) ==================== */
+  const archiveLoader = document.getElementById('archive-loader');
+  const loaderBarFill = document.getElementById('loader-bar-fill');
+  const loaderStart = performance.now();
+  let loaderHidden = false;
+
+  function dismissLoader() {
+    if (loaderHidden || !archiveLoader) return;
+    loaderHidden = true;
+    if (loaderBarFill) loaderBarFill.style.width = '100%';
+    const elapsed = performance.now() - loaderStart;
+    const waitMs = Math.max(0, 620 - elapsed);
+    setTimeout(() => {
+      archiveLoader.classList.add('is-done');
+      setTimeout(() => archiveLoader.remove(), 420);
+    }, waitMs);
+  }
+
+  const dataReady = hydrateFromDataSource().finally(() => {
+    if (loaderBarFill && !loaderHidden) loaderBarFill.style.width = '82%';
+  });
+
+  const fontsReady =
+    document.fonts && document.fonts.ready
+      ? document.fonts.ready.catch(() => {})
+      : Promise.resolve();
+
+  Promise.allSettled([dataReady, fontsReady]).then(dismissLoader);
+  // Hard safety cap so a slow network never blocks visitors
+  setTimeout(dismissLoader, 2400);
 
   /* ==================== REDACTED SCRATCH-OFF REVEALS ==================== */
   const scratchInitters = [];
