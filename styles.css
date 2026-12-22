@@ -1458,6 +1458,30 @@ body {
   filter: drop-shadow(0 0 0 2px var(--accent)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.22));
 }
 
+/* ==================== SHAKE GRAVITY RESET BUTTON ==================== */
+.gravity-reset-btn {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 170;
+  appearance: none;
+  border: 2px solid #0a0a0a;
+  background: var(--accent);
+  color: #ffffff;
+  font-family: var(--font-pixel);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  padding: 7px 14px;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18);
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.gravity-reset-btn:hover {
+  background: #0a0a0a;
+  transform: translateY(-2px);
+}
+
 /* ==================== MODAL ==================== */
 .modal-backdrop {
   position: fixed;
