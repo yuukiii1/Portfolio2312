@@ -98,6 +98,103 @@ body {
   transform-origin: bottom center;
 }
 
+/* ==================== FILE-FOLDER PAGE TRANSITION ==================== */
+.file-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  overflow: hidden;
+  display: none;
+}
+
+.file-transition.is-running {
+  display: block;
+}
+
+.file-transition-sheet {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding-top: clamp(28px, 6vh, 52px);
+  transform: translateX(102%);
+}
+
+.file-transition.is-forward .file-transition-sheet {
+  animation: fileSweepForward 0.56s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+.file-transition.is-back .file-transition-sheet {
+  animation: fileSweepBack 0.56s cubic-bezier(0.76, 0, 0.24, 1) forwards;
+}
+
+@keyframes fileSweepForward {
+  0% {
+    transform: translateX(102%);
+  }
+  42%, 58% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-102%);
+  }
+}
+
+@keyframes fileSweepBack {
+  0% {
+    transform: translateX(-102%);
+  }
+  42%, 58% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(102%);
+  }
+}
+
+.file-transition-tab {
+  align-self: flex-start;
+  margin-left: clamp(20px, 4vw, 56px);
+  background: #f5f2eb;
+  border: var(--border);
+  border-bottom: 0;
+  padding: 6px 18px;
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  position: relative;
+  top: 1px;
+  z-index: 2;
+}
+
+.file-transition-body {
+  flex: 1;
+  background: #f5f2eb;
+  border-top: var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.22);
+}
+
+.file-transition-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 5vw, 4rem);
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.file-transition-sub {
+  font-family: var(--font-pixel);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+
 /* ==================== APP SHELL & VIEWS ==================== */
 .app-shell {
   position: relative;

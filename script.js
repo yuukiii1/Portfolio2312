@@ -268,14 +268,17 @@
   updateClock();
   setInterval(updateClock, 1000);
 
-  /* ==================== VIEW ROUTING ==================== */
+  /* ==================== VIEW ROUTING + FILE TRANSITION ==================== */
   const viewSections = new Map(
     VIEWS.map((name) => [name, document.getElementById(`view-${name}`)])
   );
+  const fileTransition = document.getElementById('file-transition');
+  const fileTransitionLabel = document.getElementById('file-transition-label');
+  const fileTransitionTitle = document.getElementById('file-transition-title');
   let currentView = 'home';
+  let isTransitioning = false;
 
-  function showView(target, updateHash = true) {
-    if (!viewSections.has(target)) return;
+  function applyViewImmediate(target, updateHash = true) {
     currentView = target;
 
     viewSections.forEach((section, name) => {
@@ -300,6 +303,42 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  function showView(target, updateHash = true, animate = true) {
+    if (!viewSections.has(target)) return;
+
+    if (!animate || !fileTransition || target === currentView || isTransitioning) {
+      if (target !== currentView && !isTransitioning) {
+        applyViewImmediate(target, updateHash);
+      } else if (!animate) {
+        applyViewImmediate(target, updateHash);
+      }
+      return;
+    }
+
+    const fromIdx = VIEWS.indexOf(currentView);
+    const toIdx = VIEWS.indexOf(target);
+    const isBack =
+      toIdx < fromIdx && !(fromIdx === VIEWS.length - 1 && toIdx === 0);
+
+    isTransitioning = true;
+    const label = target.toUpperCase();
+    if (fileTransitionLabel) fileTransitionLabel.textContent = `FILE // ${label}`;
+    if (fileTransitionTitle) fileTransitionTitle.textContent = label;
+
+    fileTransition.classList.remove('is-forward', 'is-back', 'is-running');
+    void fileTransition.offsetWidth;
+    fileTransition.classList.add('is-running', isBack ? 'is-back' : 'is-forward');
+
+    setTimeout(() => {
+      applyViewImmediate(target, updateHash);
+    }, 260);
+
+    setTimeout(() => {
+      fileTransition.classList.remove('is-running', 'is-forward', 'is-back');
+      isTransitioning = false;
+    }, 580);
+  }
+
   document.querySelectorAll('[data-target]').forEach((btn) => {
     btn.addEventListener('click', () => showView(btn.dataset.target));
   });
@@ -315,9 +354,9 @@
   function syncFromHash() {
     const raw = window.location.hash.replace('#', '').toLowerCase();
     if (VIEWS.includes(raw)) {
-      showView(raw, false);
+      showView(raw, false, false);
     } else {
-      showView('home', false);
+      showView('home', false, false);
     }
   }
 
