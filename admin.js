@@ -394,7 +394,8 @@
           return;
         }
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || `HTTP ${res.status}`);
+        const reason = err.details ? `${err.error}: ${err.details}` : err.error;
+        throw new Error(reason || `HTTP ${res.status}`);
       }
       setBadge('LIVE SYNCED', false);
     } catch (err) {
