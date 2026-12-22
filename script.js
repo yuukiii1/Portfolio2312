@@ -332,21 +332,112 @@
   const modalPrev = document.getElementById('modal-prev');
   const modalNext = document.getElementById('modal-next');
   let activeProjectIdx = 0;
+  let stickerZ = 10;
+  const resetStampsBtn = document.getElementById('reset-stamps-btn');
+
+  function makeStampDraggable(btn, idx) {
+    let startX = 0;
+    let startY = 0;
+    let baseDx = 0;
+    let baseDy = 0;
+    let isDown = false;
+    let hasDragged = false;
+    const tilt = idx % 2 === 0 ? 2.6 : -2.6;
+
+    btn.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      isDown = true;
+      hasDragged = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      baseDx = parseFloat(btn.dataset.dx || '0');
+      baseDy = parseFloat(btn.dataset.dy || '0');
+      btn.setPointerCapture(e.pointerId);
+      stickerZ += 1;
+      btn.style.zIndex = String(stickerZ);
+      btn.style.setProperty('--drag-rot', `${tilt}deg`);
+    });
+
+    btn.addEventListener('pointermove', (e) => {
+      if (!isDown) return;
+      const moveX = e.clientX - startX;
+      const moveY = e.clientY - startY;
+
+      if (!hasDragged && Math.hypot(moveX, moveY) > 6) {
+        hasDragged = true;
+        btn.classList.add('dragging');
+      }
+
+      if (hasDragged) {
+        const dx = baseDx + moveX;
+        const dy = baseDy + moveY;
+        btn.dataset.dx = String(dx);
+        btn.dataset.dy = String(dy);
+        btn.style.setProperty('--dx', `${dx}px`);
+        btn.style.setProperty('--dy', `${dy}px`);
+      }
+    });
+
+    function endDrag(e) {
+      if (!isDown) return;
+      isDown = false;
+      btn.classList.remove('dragging');
+      if (btn.hasPointerCapture(e.pointerId)) {
+        btn.releasePointerCapture(e.pointerId);
+      }
+
+      if (hasDragged) {
+        // Give dropped sticker a subtle organic resting tilt
+        btn.style.setProperty('--rot', `${(tilt * 0.55).toFixed(1)}deg`);
+        if (resetStampsBtn) resetStampsBtn.hidden = false;
+        btn.dataset.skipClick = '1';
+      }
+    }
+
+    btn.addEventListener('pointerup', endDrag);
+    btn.addEventListener('pointercancel', endDrag);
+    btn.addEventListener('dragstart', (e) => e.preventDefault());
+
+    btn.addEventListener('click', () => {
+      if (btn.dataset.skipClick === '1') {
+        btn.dataset.skipClick = '';
+        return;
+      }
+      openModal(idx);
+    });
+  }
+
+  resetStampsBtn?.addEventListener('click', () => {
+    document.querySelectorAll('.stamp-card').forEach((card) => {
+      card.dataset.dx = '0';
+      card.dataset.dy = '0';
+      card.style.setProperty('--dx', '0px');
+      btnResetProps(card);
+    });
+    resetStampsBtn.hidden = true;
+  });
+
+  function btnResetProps(card) {
+    card.style.setProperty('--dy', '0px');
+    card.style.setProperty('--rot', '0deg');
+    card.style.zIndex = '';
+  }
 
   function renderWorkGrid() {
     if (!workGrid) return;
     workGrid.innerHTML = '';
+    if (resetStampsBtn) resetStampsBtn.hidden = true;
 
     PROJECTS.forEach((project, idx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'stamp-card';
       btn.setAttribute('role', 'listitem');
-      btn.setAttribute('aria-label', `Open ${project.title}`);
+      btn.setAttribute('aria-label', `Open or drag ${project.title}`);
       btn.innerHTML = `
         <div class="stamp-frame">
           <div class="stamp-inner">
-            <img src="${project.image}" alt="${project.title}" loading="lazy" />
+            <img src="${project.image}" alt="${project.title}" loading="lazy" draggable="false" />
             <div class="stamp-overlay">
               <div class="stamp-overlay-meta">
                 <div class="stamp-title">${project.title}</div>
@@ -357,7 +448,7 @@
           </div>
         </div>
       `;
-      btn.addEventListener('click', () => openModal(idx));
+      makeStampDraggable(btn, idx);
       workGrid.appendChild(btn);
     });
   }

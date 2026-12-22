@@ -362,16 +362,43 @@ body {
   border: 0;
   padding: 0;
   background: transparent;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
   outline: none;
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--rot, 0deg));
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.16)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.08));
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .stamp-card:hover,
 .stamp-card:focus-visible {
-  transform: translateY(-5px) scale(1.02);
+  transform: translate(var(--dx, 0px), calc(var(--dy, 0px) - 5px)) rotate(var(--rot, 0deg)) scale(1.02);
   filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2)) drop-shadow(0 14px 24px rgba(0, 0, 0, 0.18));
+}
+
+.stamp-card.dragging {
+  cursor: grabbing;
+  transition: filter 0.15s ease;
+  transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--drag-rot, 2.5deg)) scale(1.05);
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.24)) drop-shadow(0 22px 34px rgba(0, 0, 0, 0.26));
+}
+
+.work-footer {
+  position: relative;
+  gap: 16px;
+}
+
+.reset-stamps-btn {
+  border: var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  padding: 4px 10px;
+}
+
+.reset-stamps-btn:hover {
+  background: var(--accent);
+  color: #ffffff;
 }
 
 /* Refined symmetrical postage-stamp perforation with crisp white inner border */
