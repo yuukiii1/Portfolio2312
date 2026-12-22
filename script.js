@@ -8,13 +8,6 @@
   /* ==================== CONFIG: FALLBACK DEFAULTS ==================== */
   const VIEWS = ['home', 'work', 'about', 'contact'];
 
-  let TRACKS = [
-    '[SONG NAME:ARTIST NAME]',
-    '[NUDE:RADIOHEAD]',
-    '[LET IT HAPPEN:TAME IMPALA]',
-    '[PINK + WHITE:FRANK OCEAN]'
-  ];
-
   // Fallback projects used only if opened offline via file:// without data.json / localStorage
   let PROJECTS = [
     {
@@ -119,17 +112,7 @@
     }
   ];
 
-  /* ==================== LIVE YOUTUBE MUSIC (OPEN-SOURCE LISTENBRAINZ) ==================== */
-  // 100% open-source & free, NO API key needed:
-  //   1. Create a free ListenBrainz account: https://listenbrainz.org/
-  //   2. Connect YouTube Music using an open-source scrobbler:
-  //      - Desktop browser: Web Scrobbler (webscrobbler.com)
-  //      - Android: Pano Scrobbler (GitHub / Play Store)
-  //   3. Paste your public ListenBrainz username below.
-  let LISTENBRAINZ_USERNAME = 'dheeemannn'; // Set here, in data.json, or via admin.html
-  const SONG_POLL_INTERVAL_MS = 6000;
-  let songPollingStarted = false;
-
+  /* ==================== SETTINGS & DATA HYDRATION ==================== */
   function applySettings(settings) {
     if (!settings) return;
     if (settings.name) {
@@ -141,6 +124,10 @@
     if (settings.location) {
       const loc = document.querySelector('.hero-location');
       if (loc) loc.textContent = settings.location;
+    }
+    if (settings.resumeUrl) {
+      const resumeBtn = document.getElementById('resume-btn');
+      if (resumeBtn) resumeBtn.href = settings.resumeUrl;
     }
     if (settings.age) {
       const ageDd = document.querySelector('.about-meta div:nth-child(2) dd');
@@ -194,14 +181,6 @@
         if (val && settings.linkedinLabel) val.textContent = `${settings.linkedinLabel} ↗`;
       }
     }
-    if (typeof settings.listenbrainzUsername === 'string') {
-      LISTENBRAINZ_USERNAME = settings.listenbrainzUsername.trim();
-      if (LISTENBRAINZ_USERNAME && !songPollingStarted) {
-        songPollingStarted = true;
-        fetchLastHeardTrack();
-        setInterval(fetchLastHeardTrack, SONG_POLL_INTERVAL_MS);
-      }
-    }
   }
 
   async function hydrateFromDataSource() {
@@ -240,7 +219,6 @@
     }
 
     if (source) {
-      if (Array.isArray(source.tracks) && source.tracks.length) TRACKS = source.tracks;
       if (Array.isArray(source.projects) && source.projects.length) PROJECTS = source.projects;
       applySettings(source.settings);
       renderWorkGrid();
@@ -267,73 +245,6 @@
 
   updateClock();
   setInterval(updateClock, 1000);
-
-  /* ==================== NOW PLAYING / LAST HEARD SONG ==================== */
-  let trackIndex = 0;
-  const nowPlayingBtn = document.getElementById('now-playing-btn');
-  const nowPlayingText = document.getElementById('now-playing-text');
-
-  async function fetchLastHeardTrack() {
-    if (!LISTENBRAINZ_USERNAME || !nowPlayingText) return false;
-    const user = encodeURIComponent(LISTENBRAINZ_USERNAME);
-
-    try {
-      // 1. Check if a track is currently playing right now
-      const nowRes = await fetch(`https://api.listenbrainz.org/1/user/${user}/playing-now`);
-      if (nowRes.ok) {
-        const nowData = await nowRes.json();
-        const playing = nowData?.payload?.listens?.[0]?.track_metadata;
-        if (playing?.track_name) {
-          const song = String(playing.track_name).toUpperCase();
-          const artist = String(playing.artist_name || '').toUpperCase();
-          nowPlayingText.textContent = `♪ [${song}:${artist}]`;
-          if (nowPlayingBtn) {
-            nowPlayingBtn.title = 'Now playing on YouTube Music';
-            nowPlayingBtn.dataset.trackUrl =
-              playing.additional_info?.origin_url ||
-              `https://listenbrainz.org/user/${user}/`;
-          }
-          return true;
-        }
-      }
-
-      // 2. Otherwise fall back to the most recent completed listen
-      const res = await fetch(`https://api.listenbrainz.org/1/user/${user}/listens?count=1`);
-      if (!res.ok) return false;
-      const data = await res.json();
-      const meta = data?.payload?.listens?.[0]?.track_metadata;
-      if (!meta?.track_name) return false;
-
-      const song = String(meta.track_name).toUpperCase();
-      const artist = String(meta.artist_name || '').toUpperCase();
-      nowPlayingText.textContent = `[${song}:${artist}]`;
-      if (nowPlayingBtn) {
-        nowPlayingBtn.title = 'Last heard on YouTube Music';
-        nowPlayingBtn.dataset.trackUrl =
-          meta.additional_info?.origin_url ||
-          `https://listenbrainz.org/user/${user}/`;
-      }
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  if (nowPlayingBtn && nowPlayingText) {
-    if (LISTENBRAINZ_USERNAME) {
-      fetchLastHeardTrack();
-      setInterval(fetchLastHeardTrack, SONG_POLL_INTERVAL_MS);
-    }
-
-    nowPlayingBtn.addEventListener('click', () => {
-      if (nowPlayingBtn.dataset.trackUrl) {
-        window.open(nowPlayingBtn.dataset.trackUrl, '_blank', 'noopener,noreferrer');
-        return;
-      }
-      trackIndex = (trackIndex + 1) % TRACKS.length;
-      nowPlayingText.textContent = TRACKS[trackIndex];
-    });
-  }
 
   /* ==================== VIEW ROUTING ==================== */
   const viewSections = new Map(
@@ -513,60 +424,6 @@
       setTimeout(() => {
         copyFeedback.textContent = '';
       }, 2800);
-    });
-  }
-
-  const contactForm = document.getElementById('contact-form');
-  const formFeedback = document.getElementById('form-feedback');
-
-  if (contactForm && formFeedback) {
-    contactForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!contactForm.checkValidity()) {
-        formFeedback.textContent = 'PLEASE FILL OUT ALL FIELDS.';
-        return;
-      }
-      const data = new FormData(contactForm);
-      const name = String(data.get('name') || '').trim();
-      const email = String(data.get('email') || '').trim();
-      const message = String(data.get('message') || '').trim();
-
-      let savedOnline = false;
-      if (window.location.protocol !== 'file:') {
-        try {
-          const res = await fetch('/api/inquiries', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, message })
-          });
-          savedOnline = res.ok;
-        } catch {
-          savedOnline = false;
-        }
-      }
-
-      if (!savedOnline) {
-        try {
-          const existing = JSON.parse(localStorage.getItem(INQUIRIES_KEY) || '[]');
-          existing.unshift({
-            id: Date.now(),
-            name,
-            email,
-            message,
-            status: 'NEW',
-            notes: '',
-            createdAt: new Date().toLocaleDateString('en-IN')
-          });
-          localStorage.setItem(INQUIRIES_KEY, JSON.stringify(existing));
-        } catch {
-          // Ignore storage errors in restricted browsing modes
-        }
-      }
-
-      formFeedback.textContent = savedOnline
-        ? `THANKS, ${name.toUpperCase()} — MESSAGE SENT!`
-        : `THANKS, ${name.toUpperCase()} — SAVED TO LOCAL INBOX.`;
-      contactForm.reset();
     });
   }
 

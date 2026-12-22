@@ -4,7 +4,7 @@
     "location": "JPR/DEL, IN",
     "commissionOpen": false,
     "commissionLabel": "COMMISSION OPEN:",
-    "listenbrainzUsername": "dheeemannn",
+    "resumeUrl": "assets/resume.pdf",
     "age": "23",
     "sex": "MALE",
     "bio": "Hi there! I specialize in multimedia design, branding, and visual storytelling, blending graphic design, video, and creative direction to craft meaningful and engaging experiences. I love exploring experimental techniques, unique color palettes, and fresh approaches that push the boundaries of visual communication.",
@@ -16,9 +16,6 @@
     "linkedinLabel": "dheeemannn",
     "linkedinUrl": "https://linkedin.com/"
   },
-  "tracks": [
-    "[TOP1:JASKARAN,DOX]"
-  ],
   "projects": [
     {
       "id": 1,
