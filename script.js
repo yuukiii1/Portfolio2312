@@ -2,7 +2,7 @@
   'use strict';
 
   /* ==================== SHARED STORAGE KEYS (SYNCED WITH ADMIN.HTML) ==================== */
-  const STORAGE_KEY = 'dheeman_portfolio_data_v1';
+  const STORAGE_KEY = 'dheeman_portfolio_data_v2';
   const INQUIRIES_KEY = 'dheeman_portfolio_inquiries_v1';
 
   /* ==================== CONFIG: FALLBACK DEFAULTS ==================== */
@@ -23,12 +23,12 @@
     {
       id: 2,
       number: '02',
-      title: 'KOFFEEBOY BRAND IDENTITY',
+      title: 'KOFFEEBOY',
       category: 'BRAND IDENTITY',
       year: '2025',
       image: 'assets/stamp-texture.jpg',
       behanceUrl: 'https://www.behance.net/gallery/222414499/BOY-Brand-Identity',
-      description: 'Complete brand identity system crafted for BOY.'
+      description: 'Complete brand identity system crafted for KOFFEEBOY.'
     },
     {
       id: 3,

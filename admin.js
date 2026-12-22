@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const STORAGE_KEY = 'dheeman_portfolio_data_v1';
+  const STORAGE_KEY = 'dheeman_portfolio_data_v2';
   const SESSION_PWD_KEY = 'dheeman_admin_pwd';
 
   let cloudPassword = sessionStorage.getItem(SESSION_PWD_KEY) || '';
@@ -35,7 +35,7 @@
         name: 'DHEEMAN SHRIVASTAV',
         location: 'JPR/DEL, IN',
         commissionOpen: true,
-        resumeUrl: 'assets/resume.pdf',
+        resumeUrl: 'Dheeman_Resume+COV_2026.pdf',
         age: '23',
         sex: 'MALE',
         bio: '',
@@ -317,21 +317,46 @@
     return escapeHtml(str).replace(/'/g, '&#39;');
   }
 
-  /* ==================== CLOUD SYNC (NETLIFY FUNCTIONS + BLOBS) ==================== */
+  /* ==================== AUTH GATE & CLOUD SYNC ==================== */
+  const authGate = document.getElementById('auth-gate');
+  const adminApp = document.getElementById('admin-app');
+  const authGateForm = document.getElementById('auth-gate-form');
+  const authPasswordInput = document.getElementById('auth-password-input');
+  const authFeedback = document.getElementById('auth-feedback');
+  const authSubmitBtn = document.getElementById('auth-submit-btn');
   const cloudLoginBtn = document.getElementById('cloud-login-btn');
   const publishLiveBtn = document.getElementById('publish-live-btn');
-  const cloudLoginModal = document.getElementById('cloud-login-modal');
-  const cloudLoginForm = document.getElementById('cloud-login-form');
-  const cloudLoginClose = document.getElementById('cloud-login-close');
-  const cloudPasswordInput = document.getElementById('cloud-password-input');
-  const cloudLoginFeedback = document.getElementById('cloud-login-feedback');
+  const lockBtn = document.getElementById('lock-btn');
 
-  function updateCloudUi() {
-    if (publishLiveBtn) publishLiveBtn.hidden = !cloudConnected;
-    if (cloudLoginBtn) {
-      cloudLoginBtn.textContent = cloudConnected ? 'SYNC CLOUD' : 'CLOUD LOGIN';
-    }
+  function unlockAdmin(pwd, data) {
+    cloudPassword = pwd;
+    cloudConnected = true;
+    sessionStorage.setItem(SESSION_PWD_KEY, pwd);
+    state = {
+      settings: data.settings || {},
+      projects: Array.isArray(data.projects) ? data.projects : []
+    };
+    persist(false);
+    setBadge('LIVE SYNCED', false);
+    if (authGate) authGate.hidden = true;
+    if (adminApp) adminApp.hidden = false;
+    document.title = 'Admin / CRM — Dheeman Shrivastav';
+    renderAll();
   }
+
+  function lockAdmin() {
+    cloudPassword = '';
+    cloudConnected = false;
+    sessionStorage.removeItem(SESSION_PWD_KEY);
+    state = { settings: {}, projects: [] };
+    if (adminApp) adminApp.hidden = true;
+    if (authGate) authGate.hidden = false;
+    if (authPasswordInput) authPasswordInput.value = '';
+    if (authFeedback) authFeedback.textContent = '';
+    document.title = 'Admin Locked — Dheeman Shrivastav';
+  }
+
+  const PRANK_URL = 'https://www.youtube.com/watch?v=FiARsQSlzDc';
 
   async function fetchCloudAdminData(pwd) {
     const res = await fetch('/api/admin', {
@@ -340,14 +365,16 @@
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `HTTP ${res.status}`);
+      const error = new Error(err.error || `HTTP ${res.status}`);
+      error.status = res.status;
+      throw error;
     }
     return res.json();
   }
 
   async function publishToCloud() {
     if (!cloudConnected || !cloudPassword) {
-      if (cloudLoginModal) cloudLoginModal.hidden = false;
+      lockAdmin();
       return;
     }
     setBadge('PUBLISHING...', true);
@@ -361,6 +388,11 @@
         body: JSON.stringify(state)
       });
       if (!res.ok) {
+        if (res.status === 401) {
+          lockAdmin();
+          if (authFeedback) authFeedback.textContent = 'SESSION EXPIRED. PLEASE UNLOCK AGAIN.';
+          return;
+        }
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || `HTTP ${res.status}`);
       }
@@ -371,77 +403,57 @@
     }
   }
 
-  cloudLoginBtn?.addEventListener('click', async () => {
-    if (cloudConnected && cloudPassword) {
-      setBadge('SYNCING...', true);
-      try {
-        const data = await fetchCloudAdminData(cloudPassword);
-        state = {
-          settings: data.settings || state.settings,
-          projects: Array.isArray(data.projects) ? data.projects : state.projects
-        };
-        persist(false);
-        setBadge('LIVE SYNCED', false);
-        renderAll();
-      } catch (err) {
-        setBadge('AUTH ERROR', true);
-        alert(`Sync failed: ${err.message}`);
+  authGateForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (window.location.protocol === 'file:') {
+      if (authFeedback) {
+        authFeedback.textContent = 'HOST ON NETLIFY TO VERIFY ADMIN_PASSWORD.';
       }
       return;
     }
-    if (cloudLoginFeedback) cloudLoginFeedback.textContent = '';
-    if (cloudLoginModal) cloudLoginModal.hidden = false;
-  });
-
-  cloudLoginClose?.addEventListener('click', () => {
-    if (cloudLoginModal) cloudLoginModal.hidden = true;
-  });
-
-  cloudLoginForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const pwd = cloudPasswordInput.value;
-    if (cloudLoginFeedback) cloudLoginFeedback.textContent = 'CONNECTING...';
+    const pwd = authPasswordInput.value;
+    if (authFeedback) authFeedback.textContent = 'VERIFYING...';
+    if (authSubmitBtn) authSubmitBtn.disabled = true;
     try {
       const data = await fetchCloudAdminData(pwd);
-      cloudPassword = pwd;
-      cloudConnected = true;
-      sessionStorage.setItem(SESSION_PWD_KEY, pwd);
-      state = {
-        settings: data.settings || state.settings,
-        projects: Array.isArray(data.projects) ? data.projects : state.projects
-      };
-      persist(false);
-      updateCloudUi();
-      setBadge('LIVE SYNCED', false);
-      renderAll();
-      cloudPasswordInput.value = '';
-      if (cloudLoginModal) cloudLoginModal.hidden = true;
+      unlockAdmin(pwd, data);
     } catch (err) {
-      if (cloudLoginFeedback) cloudLoginFeedback.textContent = `ERROR: ${err.message}`;
+      if (err.status === 401) {
+        if (authFeedback) authFeedback.textContent = 'ACCESS DENIED. REDIRECTING...';
+        window.location.replace(PRANK_URL);
+        return;
+      }
+      if (authFeedback) authFeedback.textContent = `ACCESS DENIED: ${err.message}`;
+      if (authPasswordInput) authPasswordInput.select();
+    } finally {
+      if (authSubmitBtn) authSubmitBtn.disabled = false;
+    }
+  });
+
+  cloudLoginBtn?.addEventListener('click', async () => {
+    if (!cloudConnected || !cloudPassword) {
+      lockAdmin();
+      return;
+    }
+    setBadge('SYNCING...', true);
+    try {
+      const data = await fetchCloudAdminData(cloudPassword);
+      unlockAdmin(cloudPassword, data);
+    } catch (err) {
+      setBadge('AUTH ERROR', true);
+      alert(`Sync failed: ${err.message}`);
     }
   });
 
   publishLiveBtn?.addEventListener('click', publishToCloud);
+  lockBtn?.addEventListener('click', lockAdmin);
 
-  // Auto-connect silently if password already in current tab session
+  // Stay locked by default; only auto-unlock if current tab session passes server check
   if (cloudPassword && window.location.protocol !== 'file:') {
     fetchCloudAdminData(cloudPassword)
-      .then((data) => {
-        cloudConnected = true;
-        state = {
-          settings: data.settings || state.settings,
-          projects: Array.isArray(data.projects) ? data.projects : state.projects
-        };
-        persist(false);
-        updateCloudUi();
-        setBadge('LIVE SYNCED', false);
-        renderAll();
-      })
-      .catch(() => {
-        sessionStorage.removeItem(SESSION_PWD_KEY);
-        cloudPassword = '';
-      });
+      .then((data) => unlockAdmin(cloudPassword, data))
+      .catch(() => lockAdmin());
+  } else {
+    lockAdmin();
   }
-
-  loadData();
 })();

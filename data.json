@@ -2,9 +2,9 @@
   "settings": {
     "name": "DHEEMAN SHRIVASTAV",
     "location": "JPR/DEL, IN",
-    "commissionOpen": false,
+    "commissionOpen": true,
     "commissionLabel": "COMMISSION OPEN:",
-    "resumeUrl": "assets/resume.pdf",
+    "listenbrainzUsername": "dheeemannn",
     "age": "23",
     "sex": "MALE",
     "bio": "Hi there! I specialize in multimedia design, branding, and visual storytelling, blending graphic design, video, and creative direction to craft meaningful and engaging experiences. I love exploring experimental techniques, unique color palettes, and fresh approaches that push the boundaries of visual communication.",
@@ -30,12 +30,12 @@
     {
       "id": 2,
       "number": "02",
-      "title": "BOY BRAND IDENTITY",
+      "title": "KOFFEEBOY BRAND IDENTITY",
       "category": "BRAND IDENTITY",
       "year": "2025",
       "image": "assets/stamp-texture.jpg",
       "behanceUrl": "https://www.behance.net/gallery/222414499/BOY-Brand-Identity",
-      "description": "Complete brand identity system crafted for BOY."
+      "description": "Complete brand identity system crafted for KOFFEEBOY."
     },
     {
       "id": 3,
@@ -117,6 +117,5 @@
       "behanceUrl": "https://www.behance.net/gallery/210649869/The-Hood-Sony-Alpha-6600-",
       "description": "Street and documentary photography series shot on the Sony Alpha 6600."
     }
-  ],
-  "inquiries": []
+  ]
 }
