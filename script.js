@@ -143,7 +143,26 @@
     }
     if (settings.bio) {
       const bioEl = document.querySelector('.about-bio');
-      if (bioEl) bioEl.textContent = settings.bio;
+      if (bioEl) {
+        const normalize = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+        if (normalize(bioEl.textContent) !== normalize(settings.bio)) {
+          const escaped = String(settings.bio)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          const withBars = escaped.replace(
+            /(experimental techniques|unique color palettes)/gi,
+            '<button class="redacted" type="button" aria-label="Click to reveal text">$1</button>'
+          );
+          bioEl.innerHTML = withBars;
+          if (typeof initRedactedBar === 'function') {
+            bioEl.querySelectorAll('.redacted').forEach(initRedactedBar);
+          }
+          if (currentView === 'about' && typeof refreshScratchBars === 'function') {
+            refreshScratchBars();
+          }
+        }
+      }
     }
     if (typeof settings.commissionOpen === 'boolean') {
       const status = document.querySelector('.commission-status');
@@ -503,7 +522,10 @@
   const modalCategory = document.getElementById('modal-category');
   const modalPrint = document.getElementById('modal-print');
 
-  function openModal(idx) {
+  let isModalClosing = false;
+  let isModalSwitching = false;
+
+  function populateModal(idx) {
     activeProjectIdx = (idx + PROJECTS.length) % PROJECTS.length;
     const p = PROJECTS[activeProjectIdx];
     const fileCode = `DS-${p.number}`;
@@ -520,11 +542,51 @@
     if (modalBehance) {
       modalBehance.href = p.behanceUrl || 'https://www.behance.net/dheeemannn';
     }
+  }
+
+  function openModal(idx) {
+    if (!modal) return;
+    if (!modal.hidden && !isModalClosing) {
+      if (isModalSwitching) return;
+      const nextIdx = (idx + PROJECTS.length) % PROJECTS.length;
+      if (nextIdx === activeProjectIdx) return;
+      const forward =
+        (nextIdx > activeProjectIdx && !(activeProjectIdx === 0 && nextIdx === PROJECTS.length - 1)) ||
+        (activeProjectIdx === PROJECTS.length - 1 && nextIdx === 0);
+      isModalSwitching = true;
+      const cls = forward ? 'is-switching-next' : 'is-switching-prev';
+      modal.classList.remove('is-opening', 'is-switching-next', 'is-switching-prev');
+      void modal.offsetWidth;
+      modal.classList.add(cls);
+      setTimeout(() => populateModal(nextIdx), 150);
+      setTimeout(() => {
+        modal.classList.remove(cls);
+        isModalSwitching = false;
+      }, 330);
+      return;
+    }
+
+    isModalClosing = false;
+    modal.classList.remove('is-closing', 'is-switching-next', 'is-switching-prev', 'is-opening');
+    populateModal(idx);
     modal.hidden = false;
+    void modal.offsetWidth;
+    modal.classList.add('is-opening');
+    setTimeout(() => {
+      modal.classList.remove('is-opening');
+    }, 520);
   }
 
   function closeModal() {
-    modal.hidden = true;
+    if (!modal || modal.hidden || isModalClosing) return;
+    isModalClosing = true;
+    modal.classList.remove('is-opening', 'is-switching-next', 'is-switching-prev');
+    modal.classList.add('is-closing');
+    setTimeout(() => {
+      modal.hidden = true;
+      modal.classList.remove('is-closing');
+      isModalClosing = false;
+    }, 240);
   }
 
   if (modalPrint) modalPrint.addEventListener('click', () => window.print());
@@ -866,6 +928,161 @@
       }, 2800);
     });
   }
+
+  /* ==================== GAMEPAD / CONTROLLER EASTER EGG ==================== */
+  let gpRafId = null;
+  let gpPrevButtons = [];
+  let gpFocusIdx = 0;
+  let gpToastEl = null;
+  let gpToastTimer = null;
+
+  function showGamepadToast(title, sub = 'D-PAD / A / B / X ACTIVE', badge = 'P1') {
+    if (!gpToastEl) {
+      gpToastEl = document.createElement('div');
+      gpToastEl.className = 'gamepad-toast';
+      gpToastEl.setAttribute('role', 'status');
+      gpToastEl.innerHTML = `
+        <div class="gp-file-tab">ACHIEVEMENT // DS-GG</div>
+        <div class="gp-file-body">
+          <div class="gp-file-icon" aria-hidden="true"></div>
+          <div class="gp-file-copy">
+            <span class="gp-file-title"></span>
+            <span class="gp-file-sub"></span>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(gpToastEl);
+    }
+    gpToastEl.querySelector('.gp-file-icon').textContent = badge;
+    gpToastEl.querySelector('.gp-file-title').textContent = title;
+    gpToastEl.querySelector('.gp-file-sub').textContent = sub;
+    gpToastEl.classList.add('is-visible');
+    clearTimeout(gpToastTimer);
+    gpToastTimer = setTimeout(() => {
+      gpToastEl?.classList.remove('is-visible');
+    }, 4500);
+  }
+
+  function updateStampFocus(nextIdx) {
+    const cards = Array.from(document.querySelectorAll('.stamp-card'));
+    if (!cards.length) return;
+    cards.forEach((c) => c.classList.remove('gp-focus'));
+    gpFocusIdx = (nextIdx + cards.length) % cards.length;
+    cards[gpFocusIdx].classList.add('gp-focus');
+    cards[gpFocusIdx].scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function triggerHomeStamp() {
+    if (!homeView || !inkStampLayer) return;
+    const x = homeView.clientWidth * (0.2 + Math.random() * 0.6);
+    const y = homeView.clientHeight * (0.22 + Math.random() * 0.56);
+    const mark = document.createElement('span');
+    const useDark = stampLabelIdx % 3 === 1;
+    mark.className = `ink-stamp${useDark ? ' ink-stamp-dark' : ''}`;
+    mark.textContent = STAMP_LABELS[stampLabelIdx % STAMP_LABELS.length];
+    stampLabelIdx += 1;
+    mark.style.left = `${x}px`;
+    mark.style.top = `${y}px`;
+    mark.style.setProperty('--stamp-rot', `${(Math.random() * 24 - 12).toFixed(1)}deg`);
+    inkStampLayer.appendChild(mark);
+    while (inkStampLayer.children.length > 14) inkStampLayer.firstElementChild.remove();
+    setTimeout(() => mark.remove(), 5600);
+  }
+
+  function handleGamepadButton(index) {
+    const isModalOpen = modal && !modal.hidden;
+    const viewIdx = VIEWS.indexOf(currentView);
+
+    // D-Pad Left (14) or LB (4)
+    if (index === 14 || index === 4) {
+      if (isModalOpen) openModal(activeProjectIdx - 1);
+      else showView(VIEWS[(viewIdx - 1 + VIEWS.length) % VIEWS.length]);
+      return;
+    }
+    // D-Pad Right (15) or RB (5)
+    if (index === 15 || index === 5) {
+      if (isModalOpen) openModal(activeProjectIdx + 1);
+      else showView(VIEWS[(viewIdx + 1) % VIEWS.length]);
+      return;
+    }
+    // D-Pad Up (12) / Down (13) on WORK cycles focused stamp
+    if (currentView === 'work' && !isModalOpen && (index === 12 || index === 13)) {
+      updateStampFocus(gpFocusIdx + (index === 13 ? 1 : -1));
+      return;
+    }
+    // A / Cross (0) — primary action per page
+    if (index === 0) {
+      if (isModalOpen) {
+        const href = modalBehance?.href;
+        if (href) window.open(href, '_blank', 'noopener,noreferrer');
+      } else if (currentView === 'home') {
+        triggerHomeStamp();
+      } else if (currentView === 'work') {
+        openModal(gpFocusIdx);
+      } else if (currentView === 'about') {
+        document.getElementById('polaroid-stack')?.click();
+      } else if (currentView === 'contact') {
+        document.getElementById('copy-email-btn')?.click();
+      }
+      return;
+    }
+    // B / Circle (1) — back / close modal
+    if (index === 1) {
+      if (isModalOpen) closeModal();
+      else if (currentView !== 'home') showView('home');
+      return;
+    }
+    // X / Square (2) — declassify next redacted bar on ABOUT, or shuffle stamp focus on WORK
+    if (index === 2) {
+      if (currentView === 'about') {
+        const locked = Array.from(document.querySelectorAll('.redacted:not(.revealed)'));
+        if (locked.length) locked[0].click();
+        else document.querySelectorAll('.redacted').forEach((b) => b.click());
+      } else if (currentView === 'work') {
+        updateStampFocus(gpFocusIdx + 1);
+      }
+    }
+  }
+
+  function pollGamepad() {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    const pad = Array.from(pads).find(Boolean);
+    if (!pad) {
+      gpRafId = null;
+      return;
+    }
+    pad.buttons.forEach((btn, idx) => {
+      const pressed = Boolean(btn?.pressed);
+      if (pressed && !gpPrevButtons[idx]) {
+        handleGamepadButton(idx);
+      }
+      gpPrevButtons[idx] = pressed;
+    });
+    gpRafId = requestAnimationFrame(pollGamepad);
+  }
+
+  window.addEventListener('gamepadconnected', () => {
+    showGamepadToast('EASTER EGG UNLOCKED: TRUE GAMER', 'D-PAD / LB / RB / A / B / X ACTIVE', '★');
+    if (!gpRafId) gpRafId = requestAnimationFrame(pollGamepad);
+  });
+
+  window.addEventListener('gamepaddisconnected', () => {
+    showGamepadToast('CONTROLLER DISCONNECTED', 'RETURNING TO MOUSE & KEYBOARD', '—');
+    document.querySelectorAll('.stamp-card.gp-focus').forEach((c) => c.classList.remove('gp-focus'));
+  });
+
+  // Secret keyboard trigger: type "ctrllr" on HOME to preview the achievement popup
+  let cheatBuffer = '';
+  document.addEventListener('keydown', (e) => {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (currentView !== 'home' || e.key.length !== 1) return;
+    cheatBuffer = (cheatBuffer + e.key.toLowerCase()).slice(-6);
+    if (cheatBuffer === 'ctrllr') {
+      cheatBuffer = '';
+      showGamepadToast('EASTER EGG UNLOCKED: TRUE GAMER', 'D-PAD / LB / RB / A / B / X ACTIVE', '★');
+    }
+  });
 
   /* ==================== KEYBOARD NAVIGATION ==================== */
   document.addEventListener('keydown', (e) => {
