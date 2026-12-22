@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin / CRM — Dheeman Shrivastav</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <header class="admin-header">
+    <div class="header-left">
+      <h1 class="admin-title">ADMIN / CRM</h1>
+      <span id="save-badge" class="save-badge">SYNCED</span>
+    </div>
+    <div class="header-actions">
+      <button id="cloud-login-btn" class="btn btn-outline" type="button">CLOUD LOGIN</button>
+      <button id="publish-live-btn" class="btn btn-accent" type="button" hidden>PUBLISH LIVE</button>
+      <a class="btn btn-outline" href="index.html" target="_blank" rel="noreferrer">VIEW SITE ↗</a>
+      <button id="export-btn" class="btn btn-outline" type="button">EXPORT JSON</button>
+    </div>
+  </header>
+
+  <nav class="admin-tabs" aria-label="Admin sections">
+    <button class="tab-btn active" data-tab="projects" type="button">PROJECTS (<span id="count-projects">0</span>)</button>
+    <button class="tab-btn" data-tab="inquiries" type="button">INQUIRIES (<span id="count-inquiries">0</span>)</button>
+    <button class="tab-btn" data-tab="settings" type="button">PROFILE &amp; SETTINGS</button>
+    <button class="tab-btn" data-tab="data" type="button">IMPORT / BACKUP</button>
+  </nav>
+
+  <main class="admin-main">
+    <!-- ==================== PROJECTS TAB ==================== -->
+    <section id="tab-projects" class="tab-panel active">
+      <div class="panel-bar">
+        <p class="panel-note">Manage your Behance stamps, cover images, order, and descriptions.</p>
+        <button id="add-project-btn" class="btn btn-accent" type="button">+ ADD PROJECT</button>
+      </div>
+
+      <div id="projects-list" class="projects-list"></div>
+    </section>
+
+    <!-- ==================== INQUIRIES (CRM) TAB ==================== -->
+    <section id="tab-inquiries" class="tab-panel" hidden>
+      <div class="panel-bar">
+        <div class="filter-group">
+          <button class="filter-btn active" data-status="ALL" type="button">ALL</button>
+          <button class="filter-btn" data-status="NEW" type="button">NEW</button>
+          <button class="filter-btn" data-status="IN PROGRESS" type="button">IN PROGRESS</button>
+          <button class="filter-btn" data-status="REPLIED" type="button">REPLIED</button>
+          <button class="filter-btn" data-status="ARCHIVED" type="button">ARCHIVED</button>
+        </div>
+        <button id="add-inquiry-btn" class="btn btn-outline" type="button">+ LOG CLIENT LEAD</button>
+      </div>
+
+      <div id="inquiries-list" class="inquiries-list"></div>
+    </section>
+
+    <!-- ==================== SETTINGS TAB ==================== -->
+    <section id="tab-settings" class="tab-panel" hidden>
+      <form id="settings-form" class="settings-form">
+        <div class="form-grid">
+          <label class="field">
+            <span>DISPLAY NAME</span>
+            <input name="name" type="text" required />
+          </label>
+          <label class="field">
+            <span>LOCATION</span>
+            <input name="location" type="text" />
+          </label>
+          <label class="field">
+            <span>AGE</span>
+            <input name="age" type="text" />
+          </label>
+          <label class="field">
+            <span>SEX</span>
+            <input name="sex" type="text" />
+          </label>
+          <label class="field">
+            <span>EMAIL</span>
+            <input name="email" type="email" />
+          </label>
+          <label class="field">
+            <span>LISTENBRAINZ USERNAME (YOUTUBE MUSIC)</span>
+            <input name="listenbrainzUsername" type="text" placeholder="your-username" />
+          </label>
+          <label class="field">
+            <span>BEHANCE LABEL</span>
+            <input name="behanceLabel" type="text" />
+          </label>
+          <label class="field">
+            <span>BEHANCE URL</span>
+            <input name="behanceUrl" type="url" />
+          </label>
+          <label class="field">
+            <span>INSTAGRAM LABEL</span>
+            <input name="instagramLabel" type="text" />
+          </label>
+          <label class="field">
+            <span>INSTAGRAM URL</span>
+            <input name="instagramUrl" type="url" />
+          </label>
+          <label class="field">
+            <span>LINKEDIN LABEL</span>
+            <input name="linkedinLabel" type="text" />
+          </label>
+          <label class="field">
+            <span>LINKEDIN URL</span>
+            <input name="linkedinUrl" type="url" />
+          </label>
+        </div>
+
+        <label class="field checkbox-field">
+          <input name="commissionOpen" type="checkbox" />
+          <span>COMMISSION OPEN (SHOWS GREEN * ON HOME PAGE)</span>
+        </label>
+
+        <label class="field">
+          <span>ABOUT BIO</span>
+          <textarea name="bio" rows="5"></textarea>
+        </label>
+
+        <label class="field">
+          <span>FALLBACK TRACKS (ONE PER LINE)</span>
+          <textarea name="tracks" rows="4"></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button class="btn btn-accent" type="submit">SAVE SETTINGS</button>
+          <span id="settings-feedback" class="feedback"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== IMPORT / BACKUP TAB ==================== -->
+    <section id="tab-data" class="tab-panel" hidden>
+      <div class="backup-grid">
+        <div class="backup-card">
+          <h2>HOW PUBLISHING WORKS</h2>
+          <p>
+            Edits save instantly to your browser's local storage so you can preview them live on
+            <strong>index.html</strong>. To publish updates to everyone after hosting on Netlify,
+            GitHub Pages, or Vercel, click <strong>EXPORT DATA.JSON</strong> and replace
+            <code>data.json</code> in your website folder.
+          </p>
+          <button id="export-btn-2" class="btn btn-accent" type="button">DOWNLOAD DATA.JSON</button>
+        </div>
+
+        <div class="backup-card">
+          <h2>IMPORT DATA.JSON</h2>
+          <p>Load an existing backup file into the admin panel.</p>
+          <label class="btn btn-outline file-label">
+            CHOOSE JSON FILE
+            <input id="import-input" type="file" accept=".json,application/json" hidden />
+          </label>
+          <p id="import-feedback" class="feedback"></p>
+        </div>
+
+        <div class="backup-card">
+          <h2>RESET LOCAL DRAFT</h2>
+          <p>Discard local browser edits and reload fresh from the hosted <code>data.json</code>.</p>
+          <button id="reset-btn" class="btn btn-danger" type="button">RESET TO DATA.JSON</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== PROJECT EDITOR MODAL ==================== -->
+  <div id="project-editor" class="editor-backdrop" hidden>
+    <form id="project-form" class="editor-card">
+      <div class="editor-head">
+        <h2 id="editor-title">EDIT PROJECT</h2>
+        <button id="editor-close" class="btn btn-outline" type="button">CLOSE [X]</button>
+      </div>
+
+      <div class="editor-grid">
+        <div class="editor-preview">
+          <img id="editor-preview-img" src="assets/stamp-texture.jpg" alt="Cover preview" />
+          <label class="btn btn-outline file-label">
+            UPLOAD COVER IMAGE
+            <input id="editor-file" type="file" accept="image/*" hidden />
+          </label>
+          <p class="tiny-note">Tip: for smaller hosted files, put images in <code>assets/covers/</code> and type the path below.</p>
+        </div>
+
+        <div class="editor-fields">
+          <label class="field">
+            <span>TITLE</span>
+            <input name="title" type="text" required />
+          </label>
+          <div class="two-col">
+            <label class="field">
+              <span>CATEGORY</span>
+              <input name="category" type="text" placeholder="BRANDING" />
+            </label>
+            <label class="field">
+              <span>YEAR</span>
+              <input name="year" type="text" placeholder="2026" />
+            </label>
+          </div>
+          <label class="field">
+            <span>BEHANCE URL</span>
+            <input name="behanceUrl" type="url" placeholder="https://www.behance.net/gallery/..." />
+          </label>
+          <label class="field">
+            <span>COVER IMAGE PATH OR URL</span>
+            <input name="image" type="text" placeholder="assets/covers/01.jpg" />
+          </label>
+          <label class="field">
+            <span>DESCRIPTION</span>
+            <textarea name="description" rows="3"></textarea>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <button class="btn btn-accent" type="submit">SAVE PROJECT</button>
+        <button id="editor-delete" class="btn btn-danger" type="button">DELETE</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== LEAD / INQUIRY MODAL ==================== -->
+  <div id="lead-editor" class="editor-backdrop" hidden>
+    <form id="lead-form" class="editor-card editor-card-sm">
+      <div class="editor-head">
+        <h2>LOG CLIENT LEAD</h2>
+        <button id="lead-close" class="btn btn-outline" type="button">CLOSE [X]</button>
+      </div>
+      <div class="editor-fields">
+        <label class="field">
+          <span>CLIENT NAME</span>
+          <input name="name" type="text" required />
+        </label>
+        <label class="field">
+          <span>EMAIL</span>
+          <input name="email" type="email" required />
+        </label>
+        <label class="field">
+          <span>PROJECT BRIEF</span>
+          <textarea name="message" rows="3" required></textarea>
+        </label>
+        <label class="field">
+          <span>STATUS</span>
+          <select name="status">
+            <option value="NEW">NEW</option>
+            <option value="IN PROGRESS">IN PROGRESS</option>
+            <option value="REPLIED">REPLIED</option>
+            <option value="ARCHIVED">ARCHIVED</option>
+          </select>
+        </label>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-accent" type="submit">SAVE LEAD</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== CLOUD LOGIN MODAL ==================== -->
+  <div id="cloud-login-modal" class="editor-backdrop" hidden>
+    <form id="cloud-login-form" class="editor-card editor-card-sm">
+      <div class="editor-head">
+        <h2>CLOUD ADMIN LOGIN</h2>
+        <button id="cloud-login-close" class="btn btn-outline" type="button">CLOSE [X]</button>
+      </div>
+      <p class="tiny-note">
+        Enter the <code>ADMIN_PASSWORD</code> environment variable configured on Netlify to load inquiries and publish live changes 24/7.
+      </p>
+      <label class="field">
+        <span>ADMIN PASSWORD</span>
+        <input id="cloud-password-input" type="password" required placeholder="••••••••" />
+      </label>
+      <p id="cloud-login-feedback" class="feedback"></p>
+      <div class="form-actions">
+        <button class="btn btn-accent" type="submit">CONNECT TO CLOUD</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>

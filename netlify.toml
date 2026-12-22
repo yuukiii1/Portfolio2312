@@ -1,0 +1,9 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+[build]
+  publish = "."
+  command = "echo Static portfolio ready"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

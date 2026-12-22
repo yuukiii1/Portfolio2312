@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dheeman Shrivastav — Portfolio</title>
+  <meta name="description" content="Multimedia design, branding, and visual storytelling portfolio of Dheeman Shrivastav." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jacquard+12&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Giant Pixel Gothic Background Watermark -->
+  <div class="watermark" aria-hidden="true">
+    <div class="watermark-line">DHEEMAN</div>
+    <div class="watermark-line">SHRIVASTAV</div>
+  </div>
+
+  <main class="app-shell">
+    <!-- ==================== HOME VIEW ==================== -->
+    <section id="view-home" class="view view-home active" aria-label="Home">
+      <header class="home-top">
+        <button id="now-playing-btn" class="micro-btn now-playing" type="button" title="Click to cycle track">
+          <span id="now-playing-text">[SONG NAME:ARTIST NAME]</span>
+        </button>
+      </header>
+
+      <div class="home-center">
+        <h1 class="hero-name">DHEEMAN SHRIVASTAV</h1>
+        <p class="hero-location">JPR/DEL, IN</p>
+
+        <nav class="hero-nav" aria-label="Primary navigation">
+          <button class="nav-cell" data-target="work" type="button">WORK</button>
+          <button class="nav-cell" data-target="about" type="button">ABOUT</button>
+          <button class="nav-cell nav-cell-accent" data-target="contact" type="button">CONTACT</button>
+        </nav>
+      </div>
+
+      <footer class="home-footer">
+        <span class="micro-text live-clock">11:11 PM, INDIA</span>
+        <span class="micro-text commission-status">
+          COMMISSION OPEN: <span class="status-star" aria-hidden="true">*</span>
+        </span>
+      </footer>
+    </section>
+
+    <!-- ==================== WORK VIEW ==================== -->
+    <section id="view-work" class="view view-work" aria-label="Work" hidden>
+      <header class="page-header">
+        <button class="arrow-btn" data-prev="home" type="button" aria-label="Previous page">&lt;</button>
+        <h2 class="page-title">WORK</h2>
+        <button class="arrow-btn" data-next="about" type="button" aria-label="Next page">&gt;</button>
+      </header>
+
+      <div class="work-stage">
+        <div id="work-grid" class="work-grid" role="list">
+          <!-- Populated dynamically by script.js -->
+        </div>
+      </div>
+
+      <footer class="page-footer">
+        <span class="micro-text live-clock">11:11 PM, INDIA</span>
+      </footer>
+    </section>
+
+    <!-- ==================== ABOUT VIEW ==================== -->
+    <section id="view-about" class="view view-about" aria-label="About" hidden>
+      <header class="page-header">
+        <button class="arrow-btn" data-prev="work" type="button" aria-label="Previous page">&lt;</button>
+        <h2 class="page-title">ABOUT</h2>
+        <button class="arrow-btn" data-next="contact" type="button" aria-label="Next page">&gt;</button>
+      </header>
+
+      <div class="about-stage">
+        <div class="about-copy">
+          <dl class="about-meta">
+            <div><dt>NAME:</dt><dd>DHEEMAN SHRIVASTAV</dd></div>
+            <div><dt>AGE:</dt><dd>23</dd></div>
+            <div><dt>SEX:</dt><dd>MALE</dd></div>
+          </dl>
+
+          <p class="about-bio">
+            Hi there! I specialize in multimedia design, branding, and visual
+            storytelling, blending graphic design, video, and creative direction
+            to craft meaningful and engaging experiences. I love exploring
+            experimental techniques, unique color palettes, and fresh approaches
+            that push the boundaries of visual communication.
+          </p>
+        </div>
+
+        <div class="about-visual">
+          <div id="polaroid-stack" class="polaroid-stack" role="button" tabindex="0" aria-label="Shuffle photo stack" title="Click to shuffle photos">
+            <figure class="polaroid-card" data-caption="01 — HIMACHAL, IN">
+              <img src="assets/about-photo-1.png" alt="Dheeman Shrivastav in front of snow-capped mountains" />
+            </figure>
+            <figure class="polaroid-card polaroid-card-dark" data-caption="02 — STUDIO ARCHIVE">
+              <img src="assets/stamp-texture.jpg" alt="Dark textured studio archive card" />
+              <div class="polaroid-overlay">ARCHIVE / 02</div>
+            </figure>
+            <figure class="polaroid-card polaroid-card-dark" data-caption="03 — CONTACT SHEET">
+              <img src="assets/stamp-texture.jpg" alt="Dark textured contact sheet card" />
+              <div class="polaroid-overlay">JPR / DEL</div>
+            </figure>
+            <figure class="polaroid-card polaroid-card-dark" data-caption="04 — VISUAL NOTES">
+              <img src="assets/stamp-texture.jpg" alt="Dark textured visual notes card" />
+              <div class="polaroid-overlay">NOTES / 26</div>
+            </figure>
+          </div>
+          <p id="polaroid-hint" class="polaroid-hint">CLICK STACK TO SHUFFLE [01/04]</p>
+        </div>
+      </div>
+
+      <footer class="page-footer">
+        <span class="micro-text live-clock">11:11 PM, INDIA</span>
+      </footer>
+    </section>
+
+    <!-- ==================== CONTACT VIEW ==================== -->
+    <section id="view-contact" class="view view-contact" aria-label="Contact" hidden>
+      <header class="page-header">
+        <button class="arrow-btn" data-prev="about" type="button" aria-label="Previous page">&lt;</button>
+        <h2 class="page-title">CONTACT</h2>
+        <button class="arrow-btn" data-next="home" type="button" aria-label="Next page">&gt;</button>
+      </header>
+
+      <div class="contact-stage">
+        <div class="contact-info">
+          <p class="contact-lead">
+            OPEN FOR SELECT COMMISSIONS, BRANDING, VIDEO &amp; CREATIVE DIRECTION.
+          </p>
+
+          <div class="contact-links">
+            <button id="copy-email-btn" class="contact-link-row" type="button" data-email="hello@dheemanshrivastav.com">
+              <span>EMAIL</span>
+              <span class="contact-link-val">hello@dheemanshrivastav.com</span>
+            </button>
+            <a class="contact-link-row" href="https://instagram.com/" target="_blank" rel="noreferrer">
+              <span>INSTAGRAM</span>
+              <span class="contact-link-val">@dheeman.shrivastav ↗</span>
+            </a>
+            <a class="contact-link-row" href="https://www.behance.net/dheeemannn" target="_blank" rel="noreferrer">
+              <span>BEHANCE</span>
+              <span class="contact-link-val">www.behance.net/dheeemannn ↗</span>
+            </a>
+            <a class="contact-link-row" href="https://linkedin.com/" target="_blank" rel="noreferrer">
+              <span>LINKEDIN</span>
+              <span class="contact-link-val">in/dheeman-shrivastav ↗</span>
+            </a>
+          </div>
+
+          <p id="copy-feedback" class="copy-feedback" aria-live="polite"></p>
+        </div>
+
+        <form id="contact-form" class="contact-form" novalidate>
+          <label class="field-group">
+            <span class="field-label">NAME</span>
+            <input type="text" name="name" placeholder="YOUR NAME" required />
+          </label>
+          <label class="field-group">
+            <span class="field-label">EMAIL</span>
+            <input type="email" name="email" placeholder="YOU@DOMAIN.COM" required />
+          </label>
+          <label class="field-group">
+            <span class="field-label">PROJECT BRIEF</span>
+            <textarea name="message" rows="4" placeholder="TELL ME ABOUT YOUR PROJECT..." required></textarea>
+          </label>
+          <button class="submit-btn" type="submit">SEND MESSAGE</button>
+          <p id="form-feedback" class="form-feedback" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <footer class="page-footer">
+        <span class="micro-text live-clock">11:11 PM, INDIA</span>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ==================== PROJECT LIGHTBOX MODAL ==================== -->
+  <div id="project-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <span id="modal-index" class="micro-text">01 / 12</span>
+        <button id="modal-close" class="modal-close" type="button" aria-label="Close project preview">CLOSE [X]</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-media stamp-frame">
+          <div class="stamp-inner">
+            <img id="modal-img" src="assets/stamp-texture.jpg" alt="" />
+          </div>
+        </div>
+        <div class="modal-details">
+          <h3 id="modal-title" class="modal-title">PROJECT TITLE</h3>
+          <p id="modal-meta" class="micro-text modal-meta">BRANDING — 2026</p>
+          <p id="modal-desc" class="modal-desc"></p>
+          <a id="modal-behance" class="modal-behance" href="#" target="_blank" rel="noreferrer">VIEW ON BEHANCE ↗</a>
+          <div class="modal-nav">
+            <button id="modal-prev" class="nav-cell" type="button">&lt; PREV</button>
+            <button id="modal-next" class="nav-cell nav-cell-accent" type="button">NEXT &gt;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
