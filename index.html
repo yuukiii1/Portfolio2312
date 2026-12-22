@@ -15,20 +15,13 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Archival Document Folder Loader -->
-  <div id="archive-loader" class="archive-loader" role="status" aria-live="polite" aria-label="Opening archive">
-    <div class="loader-folder" aria-hidden="true">
-      <div class="loader-folder-back">
-        <span class="loader-folder-tab">DS-2026</span>
-      </div>
-      <div class="loader-sheet loader-sheet-1"></div>
-      <div class="loader-sheet loader-sheet-2"></div>
-      <div class="loader-folder-front">
-        <span class="loader-folder-badge">ARCHIVE</span>
-      </div>
+  <!-- Rubber Stamp Percentage Loader -->
+  <div id="archive-loader" class="archive-loader" role="status" aria-live="polite" aria-label="Loading portfolio">
+    <div class="stamp-loader-wrap" aria-hidden="true">
+      <div id="loader-stamp" class="loader-stamp">ARCHIVE</div>
+      <div id="loader-percent" class="loader-percent">0%</div>
     </div>
-    <p class="loader-text">OPENING ARCHIVE<span class="loader-dots">...</span></p>
-    <div class="loader-bar" aria-hidden="true"><span id="loader-bar-fill"></span></div>
+    <p class="loader-text">STAMPING ARCHIVE<span class="loader-dots">...</span></p>
   </div>
 
   <!-- Giant Pixel Gothic Background Watermark -->

@@ -539,26 +539,56 @@
 
   renderWorkGrid();
 
-  /* ==================== ARCHIVAL LOADER (HIDES FETCH / FONT DELAYS) ==================== */
+  /* ==================== RUBBER STAMP PERCENTAGE LOADER ==================== */
   const archiveLoader = document.getElementById('archive-loader');
-  const loaderBarFill = document.getElementById('loader-bar-fill');
-  const loaderStart = performance.now();
+  const loaderPercentEl = document.getElementById('loader-percent');
+  const loaderStampEl = document.getElementById('loader-stamp');
+  let displayedPct = 0;
+  let targetPct = 82;
+  let isAssetsReady = false;
   let loaderHidden = false;
+  let lastStampWord = '';
 
-  function dismissLoader() {
-    if (loaderHidden || !archiveLoader) return;
-    loaderHidden = true;
-    if (loaderBarFill) loaderBarFill.style.width = '100%';
-    const elapsed = performance.now() - loaderStart;
-    const waitMs = Math.max(0, 620 - elapsed);
-    setTimeout(() => {
-      archiveLoader.classList.add('is-done');
-      setTimeout(() => archiveLoader.remove(), 420);
-    }, waitMs);
+  function slamStamp(word) {
+    if (!loaderStampEl || lastStampWord === word) return;
+    lastStampWord = word;
+    loaderStampEl.textContent = word;
+    loaderStampEl.classList.remove('is-slam');
+    void loaderStampEl.offsetWidth;
+    loaderStampEl.classList.add('is-slam');
   }
 
+  function finishLoader() {
+    if (loaderHidden || !archiveLoader) return;
+    loaderHidden = true;
+    if (loaderPercentEl) loaderPercentEl.textContent = '100%';
+    slamStamp('APPROVED');
+    setTimeout(() => {
+      archiveLoader.classList.add('is-done');
+      setTimeout(() => archiveLoader.remove(), 380);
+    }, 340);
+  }
+
+  const pctTimer = setInterval(() => {
+    if (loaderHidden) {
+      clearInterval(pctTimer);
+      return;
+    }
+    const step = isAssetsReady ? 9 : Math.max(1, Math.round((targetPct - displayedPct) * 0.14));
+    displayedPct = Math.min(isAssetsReady ? 100 : targetPct, displayedPct + step);
+    if (loaderPercentEl) loaderPercentEl.textContent = `${displayedPct}%`;
+
+    if (displayedPct >= 30 && displayedPct < 70) slamStamp('INDEXING');
+    else if (displayedPct >= 70 && displayedPct < 100) slamStamp('VERIFIED');
+
+    if (displayedPct >= 100) {
+      clearInterval(pctTimer);
+      finishLoader();
+    }
+  }, 36);
+
   const dataReady = hydrateFromDataSource().finally(() => {
-    if (loaderBarFill && !loaderHidden) loaderBarFill.style.width = '82%';
+    targetPct = 95;
   });
 
   const fontsReady =
@@ -566,9 +596,14 @@
       ? document.fonts.ready.catch(() => {})
       : Promise.resolve();
 
-  Promise.allSettled([dataReady, fontsReady]).then(dismissLoader);
-  // Hard safety cap so a slow network never blocks visitors
-  setTimeout(dismissLoader, 2400);
+  Promise.allSettled([dataReady, fontsReady]).then(() => {
+    isAssetsReady = true;
+  });
+
+  // Hard safety cap so slow networks never trap visitors
+  setTimeout(() => {
+    isAssetsReady = true;
+  }, 2000);
 
   /* ==================== REDACTED SCRATCH-OFF REVEALS ==================== */
   const scratchInitters = [];
