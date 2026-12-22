@@ -1,6 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" fill="#0a0a0a"/>
-  <rect x="4" y="4" width="56" height="56" fill="none" stroke="#d45d2a" stroke-width="2.5"/>
-  <text x="32" y="41" text-anchor="middle" font-family="monospace, sans-serif" font-size="26" font-weight="700" letter-spacing="1" fill="#ffffff">DS</text>
-  <circle cx="51" cy="13" r="4" fill="#d45d2a"/>
+  <!-- Retro stepped folder silhouette -->
+  <path d="M4 14 H25 L30 21 H60 V54 H4 Z" fill="#f5f2eb" stroke="#0a0a0a" stroke-width="4" stroke-linejoin="miter"/>
+  <!-- Accent top stripe inside folder -->
+  <rect x="6" y="23" width="52" height="5" fill="#d45d2a"/>
+  <!-- Hard retro pixel shadow edge -->
+  <rect x="6" y="49" width="52" height="3" fill="#0a0a0a" opacity="0.14"/>
+  <!-- Centered bold D -->
+  <text x="32" y="46" text-anchor="middle" font-family="monospace" font-size="24" font-weight="700" fill="#0a0a0a">D</text>
 </svg>
