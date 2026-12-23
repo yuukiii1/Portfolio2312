@@ -6,7 +6,7 @@
   const INQUIRIES_KEY = 'dheeman_portfolio_inquiries_v1';
 
   /* ==================== CONFIG: FALLBACK DEFAULTS ==================== */
-  const VIEWS = ['home', 'work', 'about', 'contact', 'store'];
+  const VIEWS = ['home', 'work', 'about', 'contact'];
 
   // Fallback projects used only if opened offline via file:// without data.json / localStorage
   let PROJECTS = [
@@ -311,10 +311,6 @@
           }
           if (target === 'home' && typeof playHeroNameJitter === 'function' && loaderHidden) {
             playHeroNameJitter();
-          }
-          if (target === 'store' && window.location.search.includes('purchased=1')) {
-            const msg = document.getElementById('store-purchased-msg');
-            if (msg) msg.hidden = false;
           }
         });
       } else {
