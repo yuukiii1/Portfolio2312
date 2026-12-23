@@ -1130,142 +1130,17 @@
     }
   });
 
-  /* ==================== AGGRESSIVE MOUSE SHAKE GRAVITY EASTER EGG ==================== */
+  /* ==================== MOUSE SHAKE -> RETURN HOME ==================== */
   let shakeLastX = null;
   let shakeLastDir = 0;
   let shakeFlipTimes = [];
-  let gravityActive = false;
-  let gravityRafId = null;
-  let gravityBodies = [];
-  let gravityResetBtn = null;
-
-  function restoreGravity() {
-    if (gravityRafId) {
-      cancelAnimationFrame(gravityRafId);
-      gravityRafId = null;
-    }
-    gravityBodies.forEach((b) => {
-      b.el.style.transform = b.origTransform;
-      b.el.style.transition = b.origTransition;
-      b.el.style.willChange = '';
-      b.el.style.zIndex = b.origZ;
-    });
-    gravityBodies = [];
-    gravityActive = false;
-    shakeFlipTimes = [];
-    if (gravityResetBtn) {
-      gravityResetBtn.remove();
-      gravityResetBtn = null;
-    }
-  }
-
-  function triggerGravityDrop() {
-    if (gravityActive || !homeView || currentView !== 'home') return;
-    gravityActive = true;
-
-    if (typeof showGamepadToast === 'function') {
-      showGamepadToast('EARTHQUAKE MODE: TOO MUCH SHAKE', 'PRESS [R] OR RESET TO RESTORE', '!');
-    }
-
-    const targets = Array.from(
-      homeView.querySelectorAll(
-        '.home-stamp-hint, .resume-btn, .hero-name, .hero-location, .hero-nav .nav-cell, .home-footer .live-clock, .home-footer .commission-status'
-      )
-    );
-
-    const vh = window.innerHeight;
-    const vw = window.innerWidth;
-
-    gravityBodies = targets.map((el) => {
-      const rect = el.getBoundingClientRect();
-      const body = {
-        el,
-        origTransform: el.style.transform,
-        origTransition: el.style.transition,
-        origZ: el.style.zIndex,
-        baseLeft: rect.left,
-        baseTop: rect.top,
-        width: rect.width,
-        height: rect.height,
-        x: 0,
-        y: 0,
-        vx: (Math.random() - 0.5) * 14,
-        vy: -4 - Math.random() * 6,
-        rot: 0,
-        vr: (Math.random() - 0.5) * 11,
-        rest: false
-      };
-      el.style.transition = 'none';
-      el.style.willChange = 'transform';
-      el.style.zIndex = '20';
-      return body;
-    });
-
-    if (!gravityResetBtn) {
-      gravityResetBtn = document.createElement('button');
-      gravityResetBtn.type = 'button';
-      gravityResetBtn.className = 'gravity-reset-btn';
-      gravityResetBtn.textContent = 'RESET GRAVITY [R]';
-      gravityResetBtn.addEventListener('click', restoreGravity);
-      document.body.appendChild(gravityResetBtn);
-    }
-
-    const gravity = 0.72;
-    const bounce = 0.44;
-    const floorPadding = 6;
-
-    function stepPhysics() {
-      let moving = 0;
-
-      gravityBodies.forEach((b) => {
-        if (b.rest) return;
-
-        b.vy += gravity;
-        b.x += b.vx;
-        b.y += b.vy;
-        b.rot += b.vr;
-
-        const maxFloorY = vh - b.baseTop - b.height - floorPadding;
-        if (b.y > maxFloorY) {
-          b.y = maxFloorY;
-          b.vy = -b.vy * bounce;
-          b.vx *= 0.84;
-          b.vr *= 0.82;
-          if (Math.abs(b.vy) < 1.1 && Math.abs(b.vx) < 0.35 && Math.abs(b.vr) < 0.25) {
-            b.vy = 0;
-            b.vx = 0;
-            b.vr = 0;
-            b.rest = true;
-          }
-        }
-
-        const minX = -b.baseLeft + 8;
-        const maxX = vw - b.baseLeft - b.width - 8;
-        if (b.x < minX) {
-          b.x = minX;
-          b.vx = -b.vx * 0.6;
-        } else if (b.x > maxX) {
-          b.x = maxX;
-          b.vx = -b.vx * 0.6;
-        }
-
-        b.el.style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0) rotate(${b.rot.toFixed(1)}deg)`;
-        if (!b.rest) moving += 1;
-      });
-
-      if (moving > 0 && gravityActive) {
-        gravityRafId = requestAnimationFrame(stepPhysics);
-      } else {
-        gravityRafId = null;
-      }
-    }
-
-    gravityRafId = requestAnimationFrame(stepPhysics);
-  }
+  let shakeCooldownUntil = 0;
 
   document.addEventListener('mousemove', (e) => {
-    if (gravityActive || currentView !== 'home') {
+    const now = performance.now();
+    if (currentView === 'home' || isTransitioning || now < shakeCooldownUntil) {
       shakeLastX = null;
+      shakeFlipTimes = [];
       return;
     }
     if (shakeLastX === null) {
@@ -1278,22 +1153,26 @@
     if (Math.abs(dx) < 28) return;
     const dir = dx > 0 ? 1 : -1;
     if (shakeLastDir !== 0 && dir !== shakeLastDir) {
-      const now = performance.now();
       shakeFlipTimes.push(now);
       shakeFlipTimes = shakeFlipTimes.filter((t) => now - t < 750);
-      if (shakeFlipTimes.length >= 6) {
-        triggerGravityDrop();
+      if (shakeFlipTimes.length >= 5) {
+        shakeFlipTimes = [];
+        shakeLastX = null;
+        shakeLastDir = 0;
+        shakeCooldownUntil = now + 900;
+
+        // Close project modal if open before navigating home
+        const modal = document.getElementById('project-modal');
+        if (modal && !modal.hidden && typeof closeModal === 'function') {
+          closeModal();
+        }
+        if (typeof showGamepadToast === 'function') {
+          showGamepadToast('SHAKE DETECTED', 'RETURNING TO HOME', '←');
+        }
+        showView('home');
       }
     }
     shakeLastDir = dir;
-  });
-
-  document.addEventListener('keydown', (e) => {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (gravityActive && (e.key === 'r' || e.key === 'R')) {
-      restoreGravity();
-    }
   });
 
   /* ==================== SUBTLE SCROLL-VELOCITY MOTION BLUR ==================== */
