@@ -45,6 +45,14 @@
   --font-mono: 'Merchant Copy', 'Courier New', monospace;
   --font-pixel: 'Merchant Copy Doublesize', 'Merchant Copy', monospace;
   --font-gothic: 'Jacquard 12', Georgia, serif;
+
+  /* Fluid Golden Ratio (φ = 1.618) Responsive Type Scale */
+  --phi: 1.618;
+  --type-micro: clamp(11px, 0.66rem + 0.16vw, 14px);
+  --type-base: clamp(15px, 0.88rem + 0.28vw, 19px);
+  --type-lead: clamp(19px, 1.05rem + 0.62vw, 29px);
+  --type-heading: clamp(26px, 1.40rem + 1.35vw, 45px);
+  --type-display: clamp(36px, 1.95rem + 2.50vw, 70px);
 }
 
 *,
@@ -352,7 +360,7 @@ select {
 .micro-text,
 .micro-btn {
   font-family: var(--font-pixel);
-  font-size: clamp(14px, 1.15vw, 17px);
+  font-size: var(--type-micro);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink);
@@ -544,7 +552,7 @@ select {
 
 .hero-name {
   font-family: var(--font-display);
-  font-size: clamp(2.1rem, 4vw, 3.4rem);
+  font-size: var(--type-display);
   font-weight: 400;
   letter-spacing: 0.02em;
   color: var(--ink);
@@ -553,7 +561,7 @@ select {
 
 .hero-location {
   font-family: var(--font-pixel);
-  font-size: clamp(14px, 1.2vw, 18px);
+  font-size: var(--type-base);
   letter-spacing: 0.06em;
   color: var(--ink);
   margin-top: 6px;
@@ -573,7 +581,7 @@ select {
   border: 0;
   border-right: var(--border);
   font-family: var(--font-display);
-  font-size: clamp(18px, 1.55vw, 24px);
+  font-size: var(--type-lead);
   letter-spacing: 0.03em;
   min-width: clamp(118px, 13.5vw, 196px);
   height: clamp(46px, 4.2vw, 56px);
@@ -661,7 +669,7 @@ select {
 
 .page-title {
   font-family: var(--font-display);
-  font-size: clamp(1.75rem, 2.8vw, 2.4rem);
+  font-size: var(--type-heading);
   font-weight: 400;
   text-align: center;
   letter-spacing: 0.04em;
@@ -960,8 +968,8 @@ select {
 
 .about-bio {
   font-family: var(--font-mono);
-  font-size: clamp(23px, 1.95vw, 31px);
-  line-height: 1.2;
+  font-size: var(--type-lead);
+  line-height: 1.32;
   max-width: 44ch;
   color: var(--ink);
 }
@@ -1747,7 +1755,7 @@ select {
 
 .modal-title {
   font-family: var(--font-display);
-  font-size: clamp(1.5rem, 2.3vw, 2.1rem);
+  font-size: var(--type-heading);
   font-weight: 400;
 }
 
@@ -1883,14 +1891,26 @@ select {
 
   .hero-nav {
     width: 100%;
-    max-width: 340px;
+    max-width: 360px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .nav-cell {
     flex: 1;
     min-width: 0;
-    padding: 0 8px;
-    font-size: 16px;
+    padding: 0 10px;
+    font-size: var(--type-lead);
+    border-right: var(--border);
+    border-bottom: var(--border);
+  }
+
+  .nav-cell:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .nav-cell:nth-child(n+3) {
+    border-bottom: 0;
   }
 
   .modal-body {
@@ -1965,21 +1985,21 @@ select {
 .store-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: var(--type-heading);
   letter-spacing: 0.03em;
   line-height: 1;
 }
 
 .store-sub {
   margin: 6px 0 14px;
-  font-size: 12px;
+  font-size: var(--type-micro);
   color: var(--muted);
   letter-spacing: 0.08em;
 }
 
 .store-desc {
   margin: 0 0 16px;
-  font-size: 14px;
+  font-size: var(--type-base);
   line-height: 1.55;
   color: var(--ink);
 }
@@ -2027,13 +2047,13 @@ select {
 
 .store-price-val {
   font-family: var(--font-display);
-  font-size: 32px;
+  font-size: var(--type-heading);
   line-height: 1.1;
   color: var(--ink);
 }
 
 .store-price-alt {
-  font-size: 20px;
+  font-size: var(--type-lead);
   color: var(--muted);
 }
 
@@ -2046,7 +2066,7 @@ select {
   color: #ffffff;
   border: var(--border);
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: var(--type-lead);
   letter-spacing: 0.05em;
   text-decoration: none;
   cursor: pointer;
