@@ -39,7 +39,8 @@ export default async function handler(req, res) {
 
   try {
     const base = (await readBlobData()) || (await readFallbackData());
-    res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=300');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('CDN-Cache-Control', 'no-store');
     return res.status(200).json({
       settings: base.settings || {},
       projects: Array.isArray(base.projects) ? base.projects : []

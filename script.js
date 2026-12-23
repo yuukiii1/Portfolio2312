@@ -215,7 +215,7 @@
   async function hydrateFromDataSource() {
     let source = null;
 
-    // 1. Try live Netlify cloud API when hosted
+    // 1. Try live Vercel cloud API when hosted
     if (window.location.protocol !== 'file:') {
       try {
         const apiRes = await fetch('/api/portfolio', { cache: 'no-store' });
@@ -223,27 +223,27 @@
           source = await apiRes.json();
         }
       } catch {
-        // Fall through to local draft / static data.json
+        // Fall through to fresh data.json / local draft
       }
     }
 
-    // 2. Local admin draft preview (for offline editing)
+    // 2. Static bundled data.json (always fresh on reload)
+    if (!source) {
+      try {
+        const res = await fetch('data.json', { cache: 'no-store' });
+        if (res.ok) source = await res.json();
+      } catch {
+        // Fall through to local draft if offline / file://
+      }
+    }
+
+    // 3. Local admin draft fallback (only when network/data.json unavailable)
     if (!source) {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) source = JSON.parse(raw);
       } catch {
         source = null;
-      }
-    }
-
-    // 3. Static bundled data.json fallback
-    if (!source) {
-      try {
-        const res = await fetch('data.json', { cache: 'no-store' });
-        if (res.ok) source = await res.json();
-      } catch {
-        // Use built-in defaults if offline / file://
       }
     }
 
