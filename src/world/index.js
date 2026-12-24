@@ -1,0 +1,321 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import * as T from './textures.js';
+import { createStage } from '../core/stage.js';
+import { createRig } from '../core/camera.js';
+import { toTexture } from '../core/assets.js';
+import { baked } from '../core/bake.js';
+import { buildRoom } from './room.js';
+import { buildLighting } from './lighting.js';
+import { createHanger } from './paper.js';
+import { buildEvidence } from './evidence.js';
+import { buildStrings } from './strings.js';
+import { buildFolder } from './folder.js';
+import { makeSwitch } from './switch.js';
+import { setGlow } from './glow.js';
+import { createInspector } from './inspect.js';
+import { buildNextRoom } from './nextroom.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, REDUCED, TOUCH, dur } from '../config.js';
+
+// What can be made before any picture or texture has arrived
+export function openStage(canvas) {
+  const rig = createRig();
+  const stage = createStage(canvas, rig.camera);
+  rig.setView(stage.view);
+  stage.resize();
+  // Reflections for metal, enamel and plastic only; paper stays dull
+  const pmrem = new THREE.PMREMGenerator(stage.renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+  return { rig, stage, env };
+}
+
+// Assembles the room and exposes what the UI needs to drive it.
+export async function createWorld({ rig, stage, env }, data, images, onProgress) {
+  // Let the page draw a frame between the heavy steps
+  let steps = 0;
+  const breathe = () => {
+    onProgress(++steps / 4);
+    return new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
+  };
+  const { scene, view } = stage;
+
+  const cork = buildRoom(scene);
+  const light = buildLighting(stage);
+  await breathe();
+  const nextRoom = buildNextRoom(scene);
+  await breathe();
+  const hanger = createHanger(scene);
+  const evidence = buildEvidence(hanger, data, images, stage);
+  await breathe();
+  const strings = buildStrings(scene, evidence, stage);
+  const folder = buildFolder(stage, data, images.portraits[0]);
+  const wall = makeSwitch(scene);
+  const pickables = [...wall.pickables, ...hanger.pickables, ...folder.pickables];
+
+  const inspector = createInspector(stage, rig, light, evidence.kits);
+
+  const seen = new Set();
+  scene.traverse(({ material: m }) => {
+    if (!m || Array.isArray(m) || seen.has(m) || !(m.metalness > 0.3 || m.clearcoat === 1)) return;
+    seen.add(m);
+    m.envMap = env;
+    light.gloss.push(m);
+  });
+
+  await breathe();
+  stage.onTick(rig.tick);
+  stage.onTick(inspector.tick);
+  // Drawn only when it could be in view
+  stage.onTick((t) => nextRoom.tick(t, rig.look.turn > 0.02));
+  stage.onTick(evidence.breeze);
+  stage.onTick(strings.tick);
+  stage.onTick(wall.tick);
+  stage.onTick((t) => light.tick(t, rig.camera.position));
+
+  // Flare only from a bulb that is on, in shot, and not behind something
+  const p = new THREE.Vector3();
+  const flare = (name, at, on) => {
+    p.copy(at).project(rig.camera);
+    const inShot = p.z < 1 && on > 0.01 ? THREE.MathUtils.smoothstep(1.12 - Math.max(Math.abs(p.x), Math.abs(p.y)), 0, 0.2) : 0;
+    stage.lens.set(name, p.x / 2 + 0.5, p.y / 2 + 0.5, inShot * on);
+  };
+  stage.onTick(() => {
+    rig.camera.updateMatrixWorld();
+    light.facing = Math.max(0, 1 - rig.look.turn * 2.5);
+    flare('lampA', light.at, light.on * (1 - 0.8 * light.covered()));
+    // In night mode the board falls back so the lettering stands alone; anywhere
+    // else the picture stays readable
+    stage.lens.focus = current === 'home' ? Math.max(0, 1 - rig.look.turn * 3) : 0.25;
+  });
+
+  // Focus: the thing in hand, or through the doorway
+  const pull = { at: 13, range: 6, blur: 0 };
+  stage.onTick((_, dt) => {
+    const { look, camera } = rig;
+    const kit = inspector.holding();
+    let want = { at: pull.at, range: pull.range, blur: 0 };
+    if (kit && inspector.isReady()) want = { at: camera.position.distanceTo(kit.contents.getWorldPosition(p)), range: 2.2, blur: 3 };
+    else if (look.turn > 0.3) {
+      // Rack from the door to what is behind it as it opens
+      const through = THREE.MathUtils.smoothstep(nextRoom.door, 0.3, 0.85);
+      want = { at: 18 + 13 * through, range: 13, blur: 2 * look.turn };
+    }
+    const k = 1 - Math.exp(-dt * 5);
+    for (const key in pull) stage.focus[key] = pull[key] += (want[key] - pull[key]) * k;
+  });
+
+  // A big download, so it waits until somebody is in; until then sheets simply slide
+  let paper = null;
+  function wakePaper() {
+    if (REDUCED || TOUCH) return;
+    import('./physics.js')
+      .then((m) => m.createPaper(hanger.items.filter((it) => it.id && it.swings), stage, strings.relay))
+      .then((made) => {
+        paper = made;
+        stage.onTick(paper.tick);
+      })
+      .catch((err) => console.warn('Paper physics unavailable', err));
+  }
+
+  const itemFor = (id) => id.startsWith('work/')
+    ? evidence.cases[+id.slice(5) - 1]
+    : { about: evidence.photos, contact: evidence.contact, store: evidence.store }[id];
+
+  // What the lamp does for each view
+  function lampFor(id) {
+    if (id === 'home') return HOME_LAMP;
+    if (id === 'work') return { ...HOME_LAMP, fill: 0.6 };
+    if (id === 'file') return { x: 0, y: 0, level: 0.95, fill: 0.2 };
+    const { x, y } = itemFor(id).group.position;
+    const dim = evidence.kits[id] && inspector.holding() === evidence.kits[id] ? 0.8 : 1;
+    return { x, y, level: light.levelAt(x, y) * dim, fill: 0.3 * dim };
+  }
+
+  function focus(id, inset, d) {
+    folder.set(id === 'file');
+    current = id;
+    recolour();
+    if (!evidence.kits[id]) inspector.close();
+    const inHand = evidence.kits[id] && inspector.holding() === evidence.kits[id];
+    if (!inHand) light.to(lampFor(id), d);
+    if (id === 'home') {
+      rig.to(rig.home(), d);
+    } else if (id === 'file') {
+      const f = rig.frame(0, FILE.y, FILE.w * 2, FILE.h, inset, 1.16);
+      rig.to({ ...f, z: f.z + 1.3 }, d);
+    } else if (id === 'work') {
+      rig.to(rig.frame(0, 0.5, 13.2, 9.4, inset, 1), d);
+    } else {
+      const it = itemFor(id);
+      const { x, y } = it.group.position;
+      const z = ABOUT_ZONE;
+      const f = id === 'about' ? rig.frame(z.x, z.y, z.w, z.h, inset, 1.08) : rig.frame(x, y, it.w, it.h, inset, 1.35);
+      rig.to(f, d);
+      if (evidence.kits[id]) inspector.open(id, f, inset);
+    }
+  }
+
+  // Prints are black and white until looked at
+  let current = 'home';
+  let pointed = null;
+  let hovered = null;
+  function recolour() {
+    for (const it of evidence.cases) {
+      const on = it === hovered || it.id === current || it.id === pointed ? 1 : 0;
+      if (it.lit === on) continue;
+      it.lit = on;
+      gsap.to(it.sat, { value: on, duration: dur(on ? 0.4 : 0.7), ease: 'power2.out', overwrite: true });
+    }
+  }
+
+  // Swing the lamp to one print without moving the camera
+  function point(id) {
+    const it = id && itemFor(id);
+    pointed = id;
+    recolour();
+    // Tip the lamp that way and let the rest of the board drop back
+    light.to(it ? { ...lampFor(id), level: light.levelAt(it.group.position.x, it.group.position.y) * 0.8, fill: 0.12 } : lampFor('work'), 0.6);
+  }
+
+  /* picking */
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  function cast(px, py, targets) {
+    ndc.set((px / view.w) * 2 - 1, 1 - (py / view.h) * 2);
+    ray.setFromCamera(ndc, rig.camera);
+    return ray.intersectObjects(targets, false)[0];
+  }
+  function pick(px, py) {
+    const kit = inspector.holding();
+    if (kit) {
+      ndc.set((px / view.w) * 2 - 1, 1 - (py / view.h) * 2);
+      ray.setFromCamera(ndc, rig.camera);
+      const held = ray.intersectObject(kit.contents, true)[0];
+      if (held) return held.object.userData.item;
+    }
+    const hit = cast(px, py, pickables);
+    if (!hit) return null;
+    if (hit.object.userData.index) return { isFile: true, row: folder.rowAt(hit.uv) };
+    return hit.object.userData.item;
+  }
+
+  function hover(item) {
+    if (item?.held || item?.prop) item = null;
+    if (item === hovered) return;
+    const lift = (it, on) => {
+      if (it.isFile) return folder.hover(on);
+      stage.touch(0.4);
+      gsap.to(it.group.position, { z: it.home.z + (on ? 0.1 : 0), duration: dur(0.35), ease: 'power2.out', onUpdate: () => strings.relay(it) });
+      gsap.to(it.group.rotation, { x: on ? -0.05 : 0, duration: dur(0.35) });
+    };
+    if (hovered) lift(hovered, false);
+    hovered = item;
+    if (item) {
+      lift(item, true);
+      if (item.group) paper?.nudge(item, item.group.position.x < 0 ? 0.32 : -0.32);
+    }
+    recolour();
+  }
+
+  // Anything picked up lands above every sheet already on the board
+  let raised = 0.07;
+  const stamps = [];
+  function stamp(px, py, text, dark) {
+    const at = cast(px, py, [cork])?.point;
+    if (!at) return false;
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 0.625),
+      new THREE.MeshStandardMaterial({ map: toTexture(T.inkStamp(text, dark)), transparent: true, roughness: 1, depthWrite: false })
+    );
+    m.position.set(at.x, at.y, 0.018);
+    m.rotation.z = Math.random() * 0.4 - 0.2;
+    scene.add(m);
+    gsap.from(m.scale, { x: 1.5, y: 1.5, duration: dur(0.18), ease: 'power4.in' });
+    stamps.push(m);
+    if (stamps.length > 14) {
+      const old = stamps.shift();
+      scene.remove(old);
+      old.material.map.dispose();
+      old.material.dispose();
+      old.geometry.dispose();
+    }
+    return true;
+  }
+
+  // The camcorder: the picture turns at once, the lettering burns in after it
+  const glow = { v: 0 };
+  function night(on) {
+    gsap.to(stage.lens, { night: on ? 1 : 0, duration: dur(0.25), overwrite: true });
+    gsap.to(glow, { v: on ? 1 : 0, duration: dur(on ? 1.4 : 0.2), overwrite: true, onUpdate: () => setGlow(glow.v), onComplete: () => setGlow(glow.v) });
+  }
+  // Sparks at the switch while the lamp struggles. Resolves when it gives out
+  function shortCircuit() {
+    light.brownout();
+    return wall.short().then(() => new Promise((done) => { setTimeout(done, 120); }));
+  }
+  function power(on) {
+    wall.set(on);
+    light.power(on);
+  }
+
+  // Draw everything once behind the loader so nothing hitches later
+  async function warm() {
+    const { look } = rig;
+    await stage.compile();
+    stage.start();
+    const frame = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+    inspector.warm(true);
+    wall.warm(true);
+    setGlow(0, true);
+    for (const turn of [0.5, 1, 0]) {
+      Object.assign(look, { turn });
+      await frame();
+    }
+    inspector.warm(false);
+    wall.warm(false);
+    setGlow(0);
+  }
+
+  return {
+    night, power, warm, shortCircuit, wakePaper,
+    // After the empty rope, the handprint on the board is not ink any more
+    stainHand: () => { if (!evidence.handprint.red) {
+        evidence.handprint.red = true;
+        evidence.handprint.mesh.material.map = toTexture(T.handprint(baked('handBase', [112, 10, 6])));
+      } },
+    // The cursor passing over the board, for the threads to catch on
+    brush(px, py) {
+      if (inspector.holding() || rig.look.turn > 0.05) return strings.letGo();
+      ndc.set((px / view.w) * 2 - 1, 1 - (py / view.h) * 2);
+      ray.setFromCamera(ndc, rig.camera);
+      const { origin: o, direction: v } = ray.ray;
+      const k = (0.13 - o.z) / v.z;
+      strings.brush(o.x + v.x * k, o.y + v.y * k);
+    },
+    inspector, nextRoom, rig, light,
+    relight: (d) => light.to(lampFor(current), d), strings, folder, stage, focus, point, pick, hover, stamp,
+    raise: (it) => { it.home.z = raised += 0.002; },
+    drag(it, dx, dy) {
+      const g = it.group.position;
+      const k = rig.unitsPerPx();
+      if (paper?.has(it)) {
+        const at = paper.pinOf(it);
+        return paper.carry(it, THREE.MathUtils.clamp(at.x + dx * k, 0.4 - BOARD.w / 2, BOARD.w / 2 - 0.4), THREE.MathUtils.clamp(at.y - dy * k, 1 - BOARD.h / 2, BOARD.h / 2 - 0.2));
+      }
+      g.x = THREE.MathUtils.clamp(g.x + dx * k, 0.4 - BOARD.w / 2, BOARD.w / 2 - 0.4);
+      g.y = THREE.MathUtils.clamp(g.y - dy * k, 0.4 - BOARD.h / 2, BOARD.h / 2 - 0.4);
+      stage.touch();
+      strings.relay(it);
+    },
+    resetLayout() {
+      stage.touch(0.9);
+      paper?.home();
+      for (const it of hanger.items) {
+        if (paper?.has(it)) continue;
+        gsap.to(it.group.position, { x: it.home.x, y: it.home.y, duration: dur(0.8), ease: 'power3.inOut', onUpdate: () => strings.relay(it) });
+      }
+    }
+  };
+}

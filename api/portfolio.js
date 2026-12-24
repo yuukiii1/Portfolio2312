@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const BLOB_PATH = 'site-data.json';
+const CACHE_TAG = 'site-data'; // cleared by api/admin.js on save
 
 async function readFallbackData() {
   try {
-    const raw = await readFile(join(process.cwd(), 'data.json'), 'utf8');
+    const raw = await readFile(join(process.cwd(), 'public', 'data.json'), 'utf8');
     return JSON.parse(raw);
   } catch {
     return { settings: {}, projects: [] };
@@ -38,9 +39,18 @@ export default async function handler(req, res) {
   }
 
   try {
-    const base = (await readBlobData()) || (await readFallbackData());
-    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    res.setHeader('CDN-Cache-Control', 'no-store');
+    const saved = await readBlobData();
+    const base = saved || (await readFallbackData());
+    // Browsers always ask; Vercel's edge answers without waking this function.
+    // A copy older than a minute is refreshed behind the visitor's back. The
+    // fallback is never kept, in case the store is only briefly out of reach.
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    if (saved) {
+      res.setHeader('Vercel-CDN-Cache-Control', 'max-age=60, stale-while-revalidate=604800');
+      res.setHeader('Vercel-Cache-Tag', CACHE_TAG);
+    } else {
+      res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+    }
     return res.status(200).json({
       settings: base.settings || {},
       projects: Array.isArray(base.projects) ? base.projects : []

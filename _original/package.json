@@ -1,0 +1,10 @@
+{
+  "name": "dheeman-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Portfolio website and standalone cloud admin powered by Vercel Functions and Vercel Blob",
+  "dependencies": {
+    "@vercel/blob": "^2.3.0"
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "settings": {
+    "name": "DHEEMAN SHRIVASTAV",
+    "location": "JPR/DEL, IN",
+    "commissionOpen": true,
+    "commissionLabel": "COMMISSION OPEN:",
+    "listenbrainzUsername": "dheeemannn",
+    "age": "23",
+    "sex": "MALE",
+    "bio": "Hi there! I specialize in multimedia design, branding, and visual storytelling, blending graphic design, video, and creative direction to craft meaningful and engaging experiences. I love exploring experimental techniques, unique color palettes, and fresh approaches that push the boundaries of visual communication.",
+    "email": "dheemans.work@gmail.com",
+    "instagramLabel": "@dheeemannn",
+    "instagramUrl": "https://www.instagram.com/dheeemannn/",
+    "behanceLabel": "www.behance.net/dheeemannn",
+    "behanceUrl": "https://www.behance.net/dheeemannn",
+    "linkedinLabel": "dheeemannn",
+    "linkedinUrl": "https://www.linkedin.com/in/dheeman111/"
+  },
+  "projects": [
+    {
+      "id": 1,
+      "number": "01",
+      "title": "ARTWORKS 2026",
+      "category": "GRAPHIC DESIGN",
+      "year": "2026",
+      "image": "assets/covers/01.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/257495307/ARTWORKS-2026",
+      "description": "A curated collection of graphic design explorations and visual artworks from 2026."
+    },
+    {
+      "id": 2,
+      "number": "02",
+      "title": "KOFFEEBOY BRAND IDENTITY",
+      "category": "BRAND IDENTITY",
+      "year": "2025",
+      "image": "assets/covers/02.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/222414499/BOY-Brand-Identity",
+      "description": "Complete brand identity system crafted for KOFFEEBOY."
+    },
+    {
+      "id": 3,
+      "number": "03",
+      "title": "FRIED HUB BRANDING",
+      "category": "BRANDING",
+      "year": "2025",
+      "image": "assets/covers/03.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/224419299/Fried-Hub-Branding",
+      "description": "Bold visual identity, packaging, and branding system for Fried Hub."
+    },
+    {
+      "id": 4,
+      "number": "04",
+      "title": "HINDI TYPOGRAPHY EXPLORATIONS",
+      "category": "TYPOGRAPHY",
+      "year": "2025",
+      "image": "assets/covers/04.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/223158473/HINDI-TYPOGRAPHY-EXPLORATIONS",
+      "description": "Experimental Devanagari lettering, form studies, and expressive Hindi type compositions."
+    },
+    {
+      "id": 5,
+      "number": "05",
+      "title": "ROLLING LOUD INDIA POSTER",
+      "category": "POSTER DESIGN",
+      "year": "2025",
+      "image": "assets/covers/05.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/234751143/Rolling-Loud-India-Lineup-MockPoster",
+      "description": "Mock lineup poster design for Rolling Loud India."
+    },
+    {
+      "id": 6,
+      "number": "06",
+      "title": "GREEN OASIS RESTAURANT",
+      "category": "BRANDING",
+      "year": "2024",
+      "image": "assets/covers/06.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/201609651/Green-Oasis-Restaurant",
+      "description": "Visual identity and dining brand design for Green Oasis Restaurant."
+    },
+    {
+      "id": 7,
+      "number": "07",
+      "title": "DEHRADUN ARW",
+      "category": "VISUAL ART",
+      "year": "2024",
+      "image": "assets/covers/07.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/210612615/dehradunARW",
+      "description": "Atmospheric visual archive and raw photography series from Dehradun."
+    },
+    {
+      "id": 8,
+      "number": "08",
+      "title": "THE WALLFLOWER KITCHEN",
+      "category": "BRANDING",
+      "year": "2024",
+      "image": "assets/covers/08.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/206149061/The-Wallflower-Kitchen-Branding",
+      "description": "Warm editorial brand identity and collateral design for The Wallflower Kitchen."
+    },
+    {
+      "id": 9,
+      "number": "09",
+      "title": "TIJORI VOL. 1 (APR–AUG)",
+      "category": "ARCHIVE",
+      "year": "2025",
+      "image": "assets/covers/09.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/234705425/Tijori-vol1-(APR-AUG)",
+      "description": "Volume 1 visual archive compiling design experiments from April to August."
+    },
+    {
+      "id": 10,
+      "number": "10",
+      "title": "THE HOOD (SONY α6600)",
+      "category": "PHOTOGRAPHY",
+      "year": "2024",
+      "image": "assets/covers/10.jpg",
+      "behanceUrl": "https://www.behance.net/gallery/210649869/The-Hood-Sony-Alpha-6600-",
+      "description": "Street and documentary photography series shot on the Sony Alpha 6600."
+    }
+  ]
+}

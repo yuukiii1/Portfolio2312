@@ -1,0 +1,190 @@
+import * as THREE from 'three';
+import { DepthOfFieldEffect,
+  EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect,
+  NoiseEffect, ToneMappingEffect, ToneMappingMode, BlendFunction
+} from 'postprocessing';
+import { LensEffect } from './lens.js';
+import { MotionBlurEffect } from './motionblur.js';
+import { LITE, REDUCED } from '../config.js';
+import { setAnisotropy } from './assets.js';
+
+// Renderer, post chain, frame loop, and the quality governor.
+export function createStage(canvas, camera) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  renderer.debug.checkShaderErrors = import.meta.env.DEV && location.search.includes('shaders'); // checking stalls the page
+  // Graphics built into the processor, or none at all: start lighter
+  const gl = renderer.getContext();
+  const card = gl.getExtension('WEBGL_debug_renderer_info');
+  const weak = card !== null && /intel|uhd|iris|vega \d|radeon\(tm\) graphics|swiftshader|llvmpipe|basic render/i.test(gl.getParameter(card.UNMASKED_RENDERER_WEBGL));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  setAnisotropy(renderer.capabilities.getMaxAnisotropy());
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#050504');
+
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: LITE || weak ? 2 : 4 });
+  composer.addPass(new RenderPass(scene, camera));
+  // Focus pull. Off, and free, whenever everything in shot is at one distance.
+  const focus = { at: 10, range: 4, blur: 0 };
+  const dof = LITE ? null : new DepthOfFieldEffect(camera, { focusDistance: 10, focusRange: 4, bokehScale: 0, resolutionScale: 0.5 });
+  const dofPass = dof && new EffectPass(camera, dof);
+  if (dofPass) composer.addPass(dofPass);
+  if (!REDUCED) composer.addPass(new EffectPass(camera, new MotionBlurEffect(camera, LITE ? 7 : 13)));
+  const noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY });
+  noise.blendMode.opacity.value = 0.08;
+  const lens = new LensEffect();
+  // One merged pass: bloom only catches the bulb, the rest is grading
+  composer.addPass(new EffectPass(
+    camera,
+    new BloomEffect({ mipmapBlur: true, luminanceThreshold: 1.35, intensity: 0.8, radius: 0.72 }),
+    lens,
+    new ToneMappingEffect({ mode: ToneMappingMode.NEUTRAL }),
+    new VignetteEffect({ darkness: 0.6, offset: 0.25 }),
+    noise
+  ));
+
+  let ratio = LITE || weak ? Math.min(devicePixelRatio, weak ? 1 : 1.5) : Math.min(2, Math.max(1.25, devicePixelRatio * 1.25));
+  const view = { w: 1, h: 1 };
+  function resize() {
+    view.w = innerWidth;
+    view.h = innerHeight;
+    renderer.setPixelRatio(ratio);
+    composer.setSize(view.w, view.h);
+    camera.aspect = view.w / view.h;
+    camera.updateProjectionMatrix();
+  }
+
+  // Shadows only re-render while something is moving
+  let shadowsUntil = 0;
+  const touch = (seconds = 0.1) => {
+    shadowsUntil = Math.max(shadowsUntil, performance.now() + seconds * 1000 + 120);
+  };
+
+  let once = false;
+  let spare = false; // focus blur given up for speed
+  const ticks = [];
+  let last = 0;
+  let slow = 0;
+  let samples = 0;
+  let settled = 0;
+  let time = 0;
+  let stirred = 0; // when somebody last did something
+  let drawn = 0;
+  for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchmove', 'padinput', 'hashchange']) {
+    addEventListener(type, () => { stirred = performance.now(); }, { capture: true, passive: true });
+  }
+  function frame(now) {
+    // Fast screens need not draw a still room 144 times a second
+    if (now - stirred > 5000 && now > shadowsUntil && now - drawn < 12) return;
+    drawn = now;
+    const raw = (now - last) / 1000;
+    last = now;
+    const dt = Math.min(raw, 0.05);
+    time += dt;
+    for (const fn of ticks) fn(time, dt);
+    if (dof) {
+      dofPass.enabled = !spare && focus.blur > 0.03;
+      dof.cocMaterial.focusDistance = focus.at;
+      dof.cocMaterial.focusRange = focus.range;
+      dof.bokehScale = focus.blur;
+    }
+    renderer.shadowMap.needsUpdate = once || now < shadowsUntil;
+    once = false;
+    composer.render(dt);
+
+    // Govern resolution: if a stretch of frames runs under ~45fps, render fewer pixels
+    if (raw < 0.2 && now > settled) {
+      samples++;
+      if (raw > 0.022) slow++;
+      if (samples === 50) {
+        if (slow > 25) {
+          // Give up the least visible thing first
+          if (ratio > 1) ratio = Math.max(1, ratio - 0.25);
+          else if (composer.multisampling > 0) composer.multisampling = 0;
+          else if (dof && !spare) spare = true;
+          else ratio = Math.max(0.7, ratio - 0.15);
+          resize();
+          settled = now + 700;
+        }
+        samples = slow = 0;
+      }
+    }
+  }
+
+  // The passes hide their materials inside each other. Find them all and start
+  // them now, so they build while the room is being put together.
+  function prepareLens() {
+    const found = new Set();
+    const seen = new Set();
+    const dig = (o, depth) => {
+      if (!o || typeof o !== 'object' || seen.has(o) || depth > 5) return;
+      seen.add(o);
+      dig(o.fullscreenMaterial, depth);
+      if (o.isMaterial) return found.add(o);
+      if (o.isObject3D || o.isTexture || o.isWebGLRenderTarget || o === renderer) return;
+      for (const v of Array.isArray(o) ? o : o instanceof Map ? o.values() : Object.values(o)) dig(v, depth + 1);
+    };
+    dig(composer.passes.slice(1), 0);
+    const bench = new THREE.Scene();
+    const quad = new THREE.BufferGeometry();
+    quad.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
+    quad.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
+    for (const m of found) bench.add(new THREE.Mesh(quad, m));
+    // The last pass writes to the screen, which needs a different shader
+    const last = new THREE.Scene();
+    last.add(new THREE.Mesh(quad, composer.passes.at(-1).fullscreenMaterial));
+    const screen = renderer.compileAsync(last, camera);
+    renderer.setRenderTarget(composer.inputBuffer);
+    const inside = renderer.compileAsync(bench, camera);
+    renderer.setRenderTarget(null);
+    return Promise.all([screen, inside]);
+  }
+  const lensReady = prepareLens();
+
+  return {
+    renderer, scene, view, resize, touch, weak,
+    lens, focus,
+    // Build every shader at once, off the main thread where the browser can,
+    // against the buffer it will really be drawn to
+    async compile() {
+      // Shadows are drawn with materials of their own; stand-ins get those built too
+      const casts = new THREE.Group();
+      const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+      for (const Kind of [THREE.MeshDepthMaterial, THREE.MeshDistanceMaterial]) {
+        const cut = { map: blank, alphaTest: 0.5 };
+        for (const look of [
+          { side: THREE.BackSide }, { side: THREE.DoubleSide }, { side: THREE.DoubleSide, map: blank },
+          { side: THREE.DoubleSide, ...cut }, { side: THREE.FrontSide, ...cut }
+        ]) casts.add(new THREE.Mesh(new THREE.PlaneGeometry(), new Kind(look)));
+      }
+      scene.add(casts);
+      renderer.setRenderTarget(composer.inputBuffer);
+      const ready = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      scene.remove(casts);
+      await Promise.all([ready, lensReady]);
+    },
+    pulse: () => { once = true; },
+    onTick: (fn) => ticks.push(fn),
+    start() {
+      touch(1);
+      last = performance.now();
+      renderer.setAnimationLoop(frame);
+    },
+    dispose() {
+      renderer.setAnimationLoop(null);
+      scene.traverse((o) => {
+        o.geometry?.dispose();
+        for (const m of [o.material].flat().filter(Boolean)) {
+          m.map?.dispose();
+          m.bumpMap?.dispose();
+          m.dispose();
+        }
+      });
+      composer.dispose();
+      renderer.dispose();
+    }
+  };
+}

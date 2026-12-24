@@ -1,0 +1,107 @@
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { addGlow } from './glow.js';
+import * as T from './textures.js';
+import { makeClip, paperGeo } from './paper.js';
+import { toTexture } from '../core/assets.js';
+import { paperRelief } from './surface.js';
+import { FILE, dur } from '../config.js';
+
+const SHEET = { w: 2.68, h: 3.6 };
+const REST_TILT = -0.018;
+
+// The case file: back board, tab, contents sheet, and a hinged cover.
+export function buildFolder(stage, { settings, projects }, portrait) {
+  const group = new THREE.Group();
+  const face = (c, side = THREE.FrontSide) => new THREE.MeshStandardMaterial({
+    map: toTexture(c), roughness: 0.85, alphaTest: 0.5, side, bumpMap: paperRelief(2.8, 3.7), bumpScale: 3, shadowSide: THREE.DoubleSide
+  });
+  const edge = new THREE.MeshBasicMaterial({ visible: false });
+  const add = (parent, geo, mat, x = 0, y = 0, z = 0) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = m.receiveShadow = true;
+    parent.add(m);
+    return m;
+  };
+
+  add(group, paperGeo(FILE.w, FILE.h, 0), face(T.manilaBlank(FILE.w, FILE.h)));
+  add(group, paperGeo(0.98, 0.42, 0), face(T.manilaBlank(0.98, 0.42)), -0.9, FILE.h / 2 + 0.06, -0.004);
+  // Loose pages peeking past the cover
+  const page = face(T.manilaBlank(2.76, 3.72, '#d5cab0'));
+  add(group, new THREE.PlaneGeometry(2.76, 3.72), page, 0.07, -0.03, 0.018).rotation.z = -0.012;
+  const sheet = add(group, new THREE.PlaneGeometry(SHEET.w, SHEET.h), face(T.folderIndex(projects.length)), 0, 0, 0.03);
+
+  const marker = new THREE.Mesh(
+    new THREE.PlaneGeometry(SHEET.w * 0.9, SHEET.h * T.INDEX_ROW * 0.86),
+    new THREE.MeshBasicMaterial({ color: '#e0b93a', transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true })
+  );
+  marker.position.z = 0.036;
+  marker.visible = false;
+  group.add(marker);
+
+  const hinge = new THREE.Group();
+  hinge.position.set(-FILE.w / 2, 0, 0.055);
+  group.add(hinge);
+  const front = T.folderCover(settings, projects.length);
+  const cover = add(hinge, new THREE.BoxGeometry(FILE.w, FILE.h, 0.02), [
+    edge, edge, edge, edge, face(front), face(T.folderInside(settings, portrait))
+  ], FILE.w / 2);
+  addGlow(cover, front, new THREE.PlaneGeometry(FILE.w, FILE.h), 0.011);
+  const name = T.folderLabel(settings);
+  const labelTex = toTexture(name);
+  const label = add(cover, new THREE.PlaneGeometry(2.45, 1.274), new THREE.MeshStandardMaterial({
+    map: labelTex, alphaTest: 0.5, bumpMap: paperRelief(2.45, 1.27), bumpScale: 2.5, emissiveMap: labelTex, emissive: '#ffe0a3', emissiveIntensity: 0, roughness: 0.8
+  }), 0, -0.3, 0.013);
+  addGlow(label, name);
+  const photo = new THREE.Group();
+  photo.position.set(0.82, 1.12, 0.02);
+  photo.rotation.z = -0.06;
+  add(photo, paperGeo(1.05, 1.27, 0.05), face(T.polaroid(portrait)));
+  const clip = makeClip();
+  clip.position.set(-0.2, 0.62, 0);
+  photo.add(clip);
+  cover.add(photo);
+
+  group.position.set(FILE.x, FILE.y, FILE.z);
+  group.rotation.z = REST_TILT;
+  stage.scene.add(group);
+
+  cover.userData.item = { id: 'file', label: 'Open the file', code: 'DS-2026', isFile: true };
+  sheet.userData.index = true;
+
+  let open = false;
+  let motion = null;
+  function markRow(i) {
+    marker.visible = i >= 0;
+    if (i >= 0) marker.position.y = SHEET.h * (0.5 - T.INDEX_TOP - (i + 0.5) * T.INDEX_ROW);
+  }
+  return {
+    pickables: [cover, sheet], markRow,
+    isOpen: () => open,
+    isMoving: () => Boolean(motion?.isActive()),
+    rowAt(uv) {
+      const i = Math.floor((1 - uv.y - T.INDEX_TOP) / T.INDEX_ROW);
+      return open && i >= 0 && i < T.INDEX_ROWS.length ? i : -1;
+    },
+    hover(on) {
+      if (open) return;
+      stage.touch(0.5);
+      gsap.to(group.position, { z: FILE.z + (on ? 0.12 : 0), duration: dur(0.45), ease: 'power2.out', overwrite: true });
+      gsap.to(group.rotation, { x: on ? -0.045 : 0, duration: dur(0.45), ease: 'power2.out' });
+      gsap.to(label.material, { emissiveIntensity: on ? 0.3 : 0, duration: dur(0.35) });
+    },
+    set(next) {
+      if (next === open) return;
+      open = next;
+      markRow(-1);
+      const d = open ? 1.25 : 0.95;
+      stage.touch(d + 0.4);
+      motion = gsap.timeline({ defaults: { overwrite: true } })
+        .to(group.position, { x: open ? FILE.w / 2 : FILE.x, z: open ? 1.3 : FILE.z, duration: dur(d), ease: 'power3.inOut' }, 0)
+        .to(group.rotation, { x: 0, z: open ? 0 : REST_TILT, duration: dur(d) }, 0)
+        .to(label.material, { emissiveIntensity: 0, duration: dur(0.3) }, 0)
+        .to(hinge.rotation, { y: open ? -Math.PI + 0.05 : 0, duration: dur(d), ease: 'power2.inOut' }, open ? dur(0.25) : 0);
+    }
+  };
+}

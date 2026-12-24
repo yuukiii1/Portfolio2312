@@ -1,0 +1,201 @@
+/* Rules for this file live in DESIGN.md. Run `npm run design` after editing. */
+@font-face { font-family: 'Merchant Copy'; src: url('/fonts/Merchant_Copy.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Merchant Copy Wide'; src: url('/fonts/Merchant_Copy_Wide.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Merchant Copy Doublesize'; src: url('/fonts/Merchant_Copy_Doublesize.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Jacquard 12'; src: url('/fonts/Jacquard12-Regular.woff2') format('woff2'); font-display: swap; }
+
+:root {
+  --black: #10100e;
+  --ink: #26231d;
+  --paper: #d6c6a5;
+
+  /* Carbon-copy stocks, one per document */
+  --buff: #d6c6a5;
+  --blue: #b7c4c6;
+  --green: #b9c4a4;
+  --white: #e2ddcd;
+  --pink: #d9b3a5;
+
+  --copy: 'Merchant Copy', monospace;
+  --wide: 'Merchant Copy Wide', monospace;
+  --double: 'Merchant Copy Doublesize', monospace;
+  --gothic: 'Jacquard 12', serif;
+  --edge: clamp(14px, 1.8vw, 28px);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: var(--black); color: var(--paper); font: 28px/1 var(--copy); font-synthesis: none; }
+button, a { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; }
+h1, h2, h3, b { font-weight: 400; }
+:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+#panel :focus-visible, #gate :focus-visible, #index :focus-visible { outline-color: var(--ink); }
+#panel:focus { outline: none; }
+
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+/* Every piece of paper: pale ripped fibre, then the printed face on top */
+.sheet { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(-5px 8px 0 rgb(0 0 0 / .4)); pointer-events: none; }
+.sheet > span { position: absolute; inset: 0; background: #efe8d6; }
+.sheet > .face { background: var(--stock, var(--buff)) var(--grain); }
+#panel, .gate-card, #index, #tip, .hud .btn { isolation: isolate; }
+
+/* Rough ink sits behind the words, on empty layers, so lettering stays crisp */
+.btn, .gate-room, #panel-close, .doc h3, .cells, .cells div, #work-list a { isolation: isolate; }
+.btn, .gate-room, .doc h3, .cells, .cells div, #work-list a { position: relative; }
+.btn::before, .gate-room::before, #panel-close::before, .doc h3::before, .cells::before, .cells div::before, #work-list a::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; filter: url(#rough);
+}
+.btn::before { border: 2px solid var(--ink); }
+.btn:hover::before, .btn-main::before, .gate-room::before, #panel-close::before, .doc h3::before { background: var(--ink); }
+.cells::before { border: solid var(--ink); border-width: 0 0 2px 2px; }
+.cells div::before { border: solid var(--ink); border-width: 2px 2px 0 0; }
+#work-list a::before { border-bottom: 2px solid var(--ink); }
+#work-list a:is(:hover, :focus-visible)::before { background: var(--ink); }
+
+/* Two controls: a printed block, and a ruled box */
+.btn { display: inline-block; padding: 11px 13px 10px; font: 15px/1 var(--double); text-decoration: none; text-align: center; white-space: nowrap; }
+.btn:hover, .btn-main { color: var(--paper); }
+.btn-main { padding: 14px 16px 13px; font-size: 18px; }
+.btn-main:hover { color: var(--ink); }
+.btn-main:hover::before { background: none; }
+.hud .btn { position: relative; padding: 13px 15px 12px; color: var(--ink); }
+.hud .btn::before { display: none; }
+.hud .btn:hover { color: var(--ink); --stock: #efe8d6; }
+
+/* ---------- opening: an evidence tag ---------- */
+#gate { position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; padding: clamp(16px, 4vw, 56px); }
+.gate-card { position: relative; width: min(100%, 462px); padding: 32px 30px 28px; color: var(--ink); }
+.gate-room { padding: 9px 10px 6px; color: var(--buff); font: 24px/1 var(--wide); }
+.gate-card .cells { margin-bottom: 14px; }
+#enter { width: 100%; }
+#enter:disabled { color: var(--ink); cursor: wait; }
+#enter:disabled::before { background: none; }
+.gate-row { display: flex; gap: 8px; margin-top: 8px; }
+.gate-row .btn { flex: 1; }
+#gate:not(.is-ready) #skip { visibility: hidden; }
+
+/* ---------- form cells ---------- */
+.cells { display: grid; grid-template-columns: 1fr 1fr; padding: 0 0 2px 2px; }
+.cells div { padding: 9px 11px 9px 9px; min-width: 0; }
+.cells .full { grid-column: 1 / -1; }
+dt { font: 24px/1 var(--copy); }
+dd { margin-top: 4px; font: 18px/1.3 var(--double); overflow-wrap: anywhere; }
+
+/* ---------- overlay ---------- */
+.hud { position: fixed; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: var(--edge); pointer-events: none; visibility: hidden; }
+.is-in .hud { visibility: visible; }
+.hud > *, .hud-end > *, .hud-tools > * { pointer-events: auto; }
+.hud-top { top: 0; }
+.hud-bottom { bottom: 0; }
+.hud h1 { font: 30px/1 var(--gothic); }
+.hud-end { margin-left: auto; }
+.hud-tools, .hud-end { display: flex; gap: 8px; align-items: center; pointer-events: none; }
+.hud-bottom { font: 22px/1 var(--copy); text-shadow: 1px 1px #000, -1px 1px #000, 1px -1px #000, -1px -1px #000; }
+.hud-bottom .btn { text-shadow: none; }
+#hint { position: absolute; left: 0; right: 0; bottom: var(--edge); text-align: center; pointer-events: none; }
+#back { position: absolute; left: var(--edge); }
+[data-view='home'] #back, body:not([data-view]) #back { display: none; }
+body[data-view]:not([data-view='home']) .hud h1 { visibility: hidden; }
+body[data-view]:not([data-view='home'], [data-view='file']) :is(.hud-bottom, .hud-tools) { display: none; }
+
+#index { position: fixed; z-index: 11; top: calc(var(--edge) + 42px); right: var(--edge); width: 264px; padding: 14px 16px; color: var(--ink); }
+#index :is(a, button) { display: block; width: 100%; text-align: left; padding: 11px 6px 10px; font: 18px/1 var(--double); text-decoration: none; border-bottom: 2px solid var(--ink); }
+#index .credit { padding: 12px 0 4px; border: 0; font: 22px/1 var(--copy); }
+#index :is(a, button):hover { background: var(--ink); color: var(--buff); }
+
+/* Hover label: a tie-on tag */
+#tip { --stock: #c4a878; position: fixed; z-index: 12; top: 0; left: 0; display: flex; gap: 12px; align-items: baseline; padding: 12px 16px 11px; color: var(--ink); pointer-events: none; white-space: nowrap; }
+#tip b { font: 17px/1 var(--double); }
+
+
+
+/* Camcorder: paper goes dark and only the lettering is left */
+body.is-night :is(#panel, #index, #tip, .hud .btn) { --stock: #0b140c; --paper: #0b140c; --buff: #0b140c; --ink: #a9d8a6; }
+.is-night .sheet > span { background-color: #1d2f1f; }
+body.is-night .hud .btn:hover { --stock: #1d2f1f; }
+.is-night .hud { color: #a9d8a6; }
+.is-night .redacted { outline: 2px solid var(--ink); }
+#camcorder { position: fixed; z-index: 9; inset: 84px 28px auto; display: none; justify-content: space-between; color: #a9d8a6; font: 20px/1 var(--double); pointer-events: none; }
+.is-night #camcorder { display: flex; }
+#night { flex: none; }
+
+/* The switch has tripped: a note above the button that helps, and which way to look */
+#cue { --stock: #c4a878; position: absolute; left: var(--edge); bottom: calc(var(--edge) + 104px); width: 268px; padding: 16px 18px 15px; color: var(--ink); text-shadow: none; isolation: isolate; font: 26px/1 var(--copy); }
+#cue b { display: block; margin-bottom: 7px; font: 18px/1.2 var(--double); }
+#cue svg { position: absolute; left: 34px; top: calc(100% + 8px); width: 36px; height: 48px; fill: none; stroke: var(--paper); stroke-width: 6; }
+
+/* Controller */
+#crosshair { position: fixed; z-index: 60; top: 0; left: 0; width: 0; height: 0; display: none; pointer-events: none; }
+#crosshair::before, #crosshair::after { content: ''; position: absolute; background: var(--paper); outline: 1px solid #000; }
+#crosshair::before { left: -13px; top: -1px; width: 26px; height: 3px; }
+#crosshair::after { left: -1px; top: -13px; width: 3px; height: 26px; }
+#pad-help { position: fixed; z-index: 10; left: 0; right: 0; bottom: 6px; display: none; font: 24px/1 var(--copy); text-align: center; text-shadow: 1px 1px #000, -1px -1px #000; pointer-events: none; }
+.has-pad.is-in #pad-help, .has-pad.is-in #crosshair { display: block; }
+.has-pad .hud-bottom { bottom: 26px; }
+.has-pad:not([data-view='home']) #pad-help { right: calc(min(480px, 42vw) + 48px); }
+
+/* ---------- documents ---------- */
+#panel { position: fixed; z-index: 20; top: 24px; right: 24px; bottom: 24px; width: min(480px, 42vw); color: var(--ink); }
+#panel[data-doc='case'] { --stock: var(--blue); }
+#panel[data-doc='about'] { --stock: var(--green); }
+#panel[data-doc='contact'] { --stock: var(--white); }
+#panel[data-doc='store'] { --stock: var(--pink); }
+#panel-scroll { position: absolute; inset: 16px 14px; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 28px; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+#panel-close { position: absolute; z-index: 2; top: 22px; right: 26px; padding: 12px 14px 10px; color: var(--stock, var(--buff)); font: 16px/1 var(--double); }
+#panel-close:hover { color: var(--ink); }
+#panel-close:hover::before { background: var(--stock, var(--buff)); }
+.form-no { padding-right: 100px; min-height: 28px; }
+.doc h2 { margin: 24px 0 18px; font: clamp(32px, 2.8vw, 42px)/1.2 var(--double); text-transform: uppercase; }
+.doc h3 { margin: 22px 0 10px; padding: 7px 9px 4px; color: var(--stock, var(--buff)); font: 24px/1 var(--wide); }
+.doc p { font: 30px/1.02 var(--copy); }
+.doc .body { margin: 18px 0; }
+.doc .note { margin-top: 14px; font-size: 26px; min-height: 1em; }
+.case-photo { margin: 0 0 18px; }
+.case-photo img { display: block; width: 100%; height: auto; filter: grayscale(1); }
+.case-photo img:hover { filter: none; }
+/* The pinned print beside the document already shows the image */
+body:not(.no-webgl) .case-photo { display: none; }
+.store-photo { width: 50%; }
+.cells .email { user-select: text; }
+.cells .btn { margin-top: 8px; }
+.cells a { text-underline-offset: 3px; }
+.cells a:hover { background: var(--ink); color: var(--stock); text-decoration: none; }
+.channels { grid-template-columns: 1fr; }
+.channels dd { font-size: 16px; }
+#case-gallery img { display: block; width: 100%; margin-top: 14px; }
+#panel .btn-main { display: block; margin: 20px 0 8px; }
+.case-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+#work-list { list-style: none; }
+#work-list a { display: grid; grid-template-columns: 66px 1fr; gap: 3px 0; padding: 9px 6px 7px; text-decoration: none; }
+#work-list .no { grid-row: span 2; font: 16px/1.4 var(--double); }
+#work-list .name { font: 18px/1.25 var(--double); }
+#work-list .meta { font: 25px/1 var(--copy); }
+#work-list a:is(:hover, :focus-visible) { color: var(--buff); }
+
+.redacted { position: relative; display: inline-block; font: inherit; padding: 0 4px; }
+.redacted canvas { position: absolute; left: 0; top: -2px; width: 100%; height: calc(100% + 3px); touch-action: none; }
+.redacted.revealed canvas { visibility: hidden; }
+
+/* ---------- tall and small screens: the document lies at the bottom ---------- */
+@media (max-width: 900px), (orientation: portrait) {
+  #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 58dvh; }
+  #panel-scroll { padding: 10px 6px calc(24px + env(safe-area-inset-bottom)); }
+  .doc h2 { font-size: 34px; }
+  .hud .btn, .case-nav .btn, .gate-row .btn { padding-block: 14px 13px; }
+  .commission, [data-view='file'] #sound { display: none; }
+  .hud-end { position: absolute; bottom: 72px; }
+  .hud h1 { font-size: 26px; }
+  #night { position: absolute; left: var(--edge); bottom: 64px; }
+  #cue { bottom: 172px; }
+  .has-pad:not([data-view='home']) #pad-help { display: none; }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  #panel { top: 0; left: auto; right: 0; bottom: 0; width: 50vw; height: auto; }
+}
+
+.no-webgl :is(#scene, #next-photo, .turn-note, #night, #lamp) { display: none; }
+.is-away { cursor: none; }
+.is-away :is(.hud, #tip, #index, #pad-help, #crosshair) { visibility: hidden; }

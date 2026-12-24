@@ -1,0 +1,164 @@
+# Design rules
+
+The site is a police evidence board under one lamp. The board is the interface;
+everything printed on it, or laid beside it, is paperwork from the same station.
+
+**The test for any new element: what object is it, who printed it, and what is it
+for?** If there is no answer, leave it out.
+
+Run `npm run design` after every change. It fails on the rules marked ✓.
+
+## Type
+
+Four files in `public/fonts/`, used everywhere: page, 3D board, admin. No other
+family, no web fonts, no fallbacks showing through. ✓
+
+| Face | Looks like | Use it for | Smallest size |
+| --- | --- | --- | --- |
+| Merchant Copy | till-receipt print | body text, field labels | 24px |
+| Merchant Copy Doublesize | same print, double size | titles, field values, buttons | 15px |
+| Merchant Copy Wide | same print, stretched | section bars only, knocked out of black | 24px |
+| Jacquard 12 | blackletter | Dheeman's name, newspaper mastheads | 26px |
+
+- Merchant Copy is drawn small in its em. 28px here reads like 18px elsewhere.
+  Doublesize fills its em, so 18px is already large and needs 1.2 line-height or more.
+- Each face has one weight. Never fake bold or italic. ✓ Emphasis comes from
+  size, from width, or from a black bar.
+- No letter-spacing. These are fixed-width machine faces. ✓
+- Jacquard is a signature. If it isn't a name or a masthead, it isn't Jacquard.
+- The fonts have no `₹`, `α`, `·` or Devanagari. ✓ Write `Rs.`, `ALPHA` and `/`.
+  Hindi goes in as artwork, or in Latin letters (`KAUN?`). Text from the admin is
+  converted in `src/core/assets.js`.
+
+## Colour
+
+The scene is an investigator's office at real scale (1 unit is about 15cm): board
+ahead, doorway on the left. No furniture.
+
+Room: black `#10100e`, cork, dark timber, station green and cream brick.
+Ink is `#26231d` on every paper.
+
+Each document has its own carbon-copy stock, the way multi-part police forms did:
+
+| Stock | Hex | Document |
+| --- | --- | --- |
+| Buff | `#d6c6a5` | splash, index, register of cases |
+| Blue | `#b7c4c6` | case report |
+| Green | `#b9c4a4` | personal record |
+| White | `#e2ddcd` | contact receipt |
+| Pink | `#d9b3a5` | property slip (store) |
+
+- Red belongs to objects: thread, pins, stamps, evidence tape. Never a button,
+  link or heading.
+- Case photographs, the photo pile and the map are black and white. Colour comes
+  back only on the thing being looked at (hovered, opened, or front of the pile).
+- Newsprint is washed out: lifted ink, tide lines, no strong blacks.
+- Flat colour in the page CSS. No gradients. ✓ Light and shadow come from the lamp.
+
+## Layout
+
+- Information sits in ruled form cells: small label on top, typed value beneath,
+  2px ink lines. Lists are registers with one row per entry.
+- Nothing has a clean edge. Every sheet, on the board and in the page, is ripped
+  with `src/world/torn.js`: a ragged outline with pale fibre showing. Ruled
+  lines and black blocks go through the `#rough` filter on an empty layer behind
+  the words. Lettering itself is never filtered, creased or bent out of shape. Never round a corner instead. ✓
+- Loose things go in press-seal bags: the photographs, and the pen drive.
+- Every sheet has relief: soft folds and fibre from `paperHeight()`. The same relief
+  shades the page's paper through `--grain`.
+- Paper shows handling: creases, scuffs, stains. Put them where a hand or a cup
+  would, not everywhere.
+- Keep the board sparse. Before pinning something new, take something down.
+- Buttons are a black printed block or a ruled box. One black block per document.
+- A form number names the document (`Property slip LPT-02`). It must be true.
+- Status is a ticked box, `[X] open [ ] closed`, never a coloured dot.
+- The file stays dead center and is the brightest thing in the room.
+
+## Light and motion
+
+- One lamp. Its light starts at the filament and leaves through the mouth of the
+  shade: nothing above the rim is lit. The head tips a little towards what is being
+  looked at; it never becomes a spotlight.
+- Lens effects belong to the camera, not the page: bloom and flare come only from
+  a bulb that is on and in shot (`src/core/lens.js`). No glow on type or controls.
+- Reflections come from the lamp. Never paint a highlight onto plastic or metal.
+- The camera breathes, about 13 times a minute, by a pixel or two.
+- Things move because a hand or the camera moved them: a cover opens, a print
+  lifts, thread runs between pins. Nothing bounces or floats.
+- While something is held, everything behind it goes about 70% dark. No captions.
+- Bags are inspected, not just opened: the seal unzips, the contents come out to
+  the camera, the room dims, and they can be turned by hand. Leaving puts them back.
+- Besides the breathing, two things move on their own. The receipt sways in a slow draught, and the lamp. The bulb dips now and then, at most twice in half
+  a second and seconds apart (fast flashing can trigger seizures), and two flies
+  circle it. Their shadows cross the board, and the lens when one passes in front. All of it stops under reduced motion.
+- After 18 seconds without input on the board or the file, the camera turns left to
+  a half-open door. In the dark room behind it hangs a still, wrapped figure: a
+  silhouette, feet up, no noose, no wounds, no face. Old blood is on the tiles, never
+  on the figure. Looks cycle: far off, then close, then only the rope. Any input turns the camera back,
+  faster than it left. `src/motion/idle.js` is the only idle timer. It never runs over
+  an open document, menu or animation, or under reduced motion.
+- Page text is there when the paper arrives. It never fades or slides in.
+- Page controls change instantly. ✓
+- Honour reduced motion: cut, don't animate.
+
+## Words
+
+- Plain and short. Say what a thing does: `Copy email`, `Buy now, Rs. 185`.
+- Stamps and labels state real facts from `data.json`. No invented numbers,
+  clients, quotes, process or outcomes.
+- The splash button says `Explore this file`. The splash shows on every visit to
+  the front page; links to a section skip it.
+- The map is Jaipur, from OpenStreetMap. Its credit stays on the map and in the index.
+- Sticky notes are taped flat to the board and cast no shadow.
+- The room is empty but for the board, the lamp, its switch and the door
+- Motion blur follows the camera, exposes for 1/100s, and is off in reduced motion.
+- Sound is room tone only (Howler), off until asked for. No effects on clicks or paper.
+- Sheets with one pin swing when moved (Rapier). The opening shot lives in
+  `src/motion/intro-shot.json` (Theatre.js; edit with `?studio`). Documents scroll with Lenis.
+- Focus is pulled only when things in shot are at different distances. The board stays sharp.
+- Paper lies on the cork (under 5mm of lift), pins are pushed in, shadows stay tight.
+- Nothing glows by itself. With the lamp off, thread, plastic and metal go dark too.
+- Thread is taut: it catches on the cursor, stretches, slips and rings (`strings.js`).
+- The next room is lit a dim red from out of sight: no bulb, no flare. Blood there is near
+  black so it still reads. The figure hangs by the ankles, in a Santa hat for the season.
+- New materials must go through `stage.compile()`; one-by-one compiling cost 6 seconds.
+- Night vision darkens everything but lettering. The words that matter glow: case
+  numbers, the name, EVIDENCE, commissions, the email. It never adds words of its own.
+- The box on the conduit switches the lamp (also L, and in the index). Its neon lights
+  when the lamp is off. The door is ajar until somebody looks, so its face is seen first.
+- Phones look around by moving (`src/ui/gyro.js`): fully at the board, barely over a
+  document. It starts with the tap that enters the site, and the index turns it off.
+- Everything works with mouse, touch, keyboard and controller. A new action needs all.
+- Nothing shows until everything is loaded: a photograph develops in the meantime, and
+  its four strips of tape peel off as the work gets done (`src/ui/loader.js`).
+- Now and then the switch shorts: sparks, the lamp sags twice, then trips. A note above
+  the night vision button points down at it. That drawn arrow is the only one on the
+  site, and the only page control that moves. Never more than two dips in a second.
+- Paper is a standard material, not a physical one: it fills the screen, and costs less.
+- Slow, letter-free textures are drawn in workers (`src/core/bake.js`). Parts that never
+  move against each other are joined with `fuse()`.
+- Jokes live on sticky notes and in the newspapers, nowhere else.
+
+## Banned
+
+These are the marks of a generated page.
+
+- Inter, Geist, Space Grotesk, or an "editorial" serif with italic accents ✓
+- Purple or blue gradients, gradient text, glows, frosted glass ✓
+- Rounded cards, pills, soft shadows on every side ✓
+- Badge + big headline + grey line + two buttons
+- Rows of three matching cards, bento grids, stat strips, logo rows
+- Little spaced-out capitals above every heading
+- Icon libraries, sparkles, emoji, arrows after button labels ✓
+- Pulsing dots, floating particles, count-ups, typewriter text
+- Fade-up on scroll
+- Seamless, elevate, unlock, unleash, supercharge, empower, delve, game-changer,
+  "not just X, it's Y", and dashes joining every second sentence ✓
+
+## Sources
+
+- Evidence tag and property form fields: [Maine evidence handbook](https://www.ojp.gov/pdffiles1/Digitization/155918NCJRS.pdf),
+  [police records manual, 1980](https://hdl.handle.net/11122/10707)
+- Form layouts and coloured copies: [thesis on British police case files](https://oro.open.ac.uk/76139/19/A%20Sutton-Vane-thesis%2076139VOR.pdf)
+- What reads as generated: [Carlo D'Agnolo](https://carlodagnolo.com/resources/posts/ai-design-tells/),
+  [Kesai](https://kesai.dev/design/tells), [Ulric](https://ulric.studio/insights/designing-without-slop)

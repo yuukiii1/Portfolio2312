@@ -1,4 +1,5 @@
 import { list, put } from '@vercel/blob';
+import { dangerouslyDeleteByTag } from '@vercel/functions';
 import { timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -26,7 +27,7 @@ function checkPassword(req) {
 
 async function readFallbackData() {
   try {
-    const raw = await readFile(join(process.cwd(), 'data.json'), 'utf8');
+    const raw = await readFile(join(process.cwd(), 'public', 'data.json'), 'utf8');
     return JSON.parse(raw);
   } catch {
     return { settings: {}, projects: [] };
@@ -108,6 +109,10 @@ export default async function handler(req, res) {
           contentType: 'application/json'
         }
       );
+
+      // Drop the copies held at the edge so the next visitor gets this version.
+      // If it fails they expire by themselves within a minute or so.
+      await dangerouslyDeleteByTag('site-data').catch((err) => console.warn('Cache not cleared', err));
 
       return res.status(200).json({ ok: true, savedAt: new Date().toISOString() });
     } catch (err) {

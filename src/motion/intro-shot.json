@@ -1,0 +1,31 @@
+{
+  "sheetsById": {
+    "Opening": {
+      "staticOverrides": { "byObject": {} },
+      "sequence": {
+        "subUnitsPerUnit": 30, "length": 2.6, "type": "PositionalSequence",
+        "tracksByObject": {
+          "Shot": {
+            "trackIdByPropPath": { "[\"pull\"]": "pull", "[\"lamp\"]": "lamp", "[\"thread\"]": "thread" },
+            "trackData": {
+              "pull": { "type": "BasicKeyframedTrack", "__debugName": "Shot:[\"pull\"]", "keyframes": [
+                { "id": "p0", "position": 0, "connectedRight": true, "handles": [0.5, 1, 0.68, 0], "type": "bezier", "value": 0 },
+                { "id": "p1", "position": 2.4, "connectedRight": true, "handles": [0.22, 1, 0.5, 0], "type": "bezier", "value": 1 }
+              ] },
+              "lamp": { "type": "BasicKeyframedTrack", "__debugName": "Shot:[\"lamp\"]", "keyframes": [
+                { "id": "l0", "position": 0.2, "connectedRight": true, "handles": [0.5, 1, 0.45, 0], "type": "bezier", "value": 0 },
+                { "id": "l1", "position": 2, "connectedRight": true, "handles": [0.55, 1, 0.5, 0], "type": "bezier", "value": 1 }
+              ] },
+              "thread": { "type": "BasicKeyframedTrack", "__debugName": "Shot:[\"thread\"]", "keyframes": [
+                { "id": "t0", "position": 0.7, "connectedRight": true, "handles": [0.5, 1, 0.45, 0], "type": "bezier", "value": 0 },
+                { "id": "t1", "position": 2.4, "connectedRight": true, "handles": [0.55, 1, 0.5, 0], "type": "bezier", "value": 1 }
+              ] }
+            }
+          }
+        }
+      }
+    }
+  },
+  "definitionVersion": "0.4.0",
+  "revisionHistory": ["opening-1"]
+}
