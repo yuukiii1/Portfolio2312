@@ -1,11 +1,39 @@
 import gsap from 'gsap';
 import shot from './intro-shot.json';
-import { FILE, HOME_LAMP, REDUCED } from '../config.js';
+import { FILE, HOME_LAMP, PHONE, REDUCED } from '../config.js';
 
 // Open the site with ?studio while developing to edit this shot by eye, then
 // export it over intro-shot.json. Studio never ships.
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('studio')) {
   (await import('@theatre/studio')).default.initialize();
+}
+
+// The same shot without Theatre, which is a lot to send a phone for one move
+function player(apply) {
+  const { length, tracksByObject: { Shot: { trackData } } } = shot.sheetsById.Opening.sequence;
+  const curve = (x1, y1, x2, y2) => (x) => {
+    const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+    let [lo, hi] = [0, 1];
+    for (let i = 0; i < 18; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(x1, x2, mid) < x) lo = mid;
+      else hi = mid;
+    }
+    return at(y1, y2, lo);
+  };
+  const tracks = Object.entries(trackData).map(([name, { keyframes: [a, b] }]) => {
+    const ease = curve(a.handles[2], a.handles[3], b.handles[0], b.handles[1]);
+    return [name, (t) => a.value + (b.value - a.value) * ease(Math.min(1, Math.max(0, (t - a.position) / (b.position - a.position))))];
+  });
+  const head = { t: 0 };
+  let run = null;
+  return { sequence: {
+    set position(t) { head.t = t; },
+    pause: () => run?.kill(),
+    play: () => new Promise((done) => {
+      run = gsap.to(head, { t: length, duration: length, ease: 'none', onUpdate: () => apply(Object.fromEntries(tracks.map(([name, at]) => [name, at(head.t)]))), onComplete: done, onCompleteParams: [true] });
+    })
+  } };
 }
 
 // Two beats: the lamp warms up on the file behind the gate, then the camera
@@ -19,14 +47,15 @@ export function createIntro({ rig, light, strings, stage }) {
   // Fetched while the room is being built. Links that go straight to a section
   // never play the shot, so they never ask for it.
   let playing = null;
-  const reel = REDUCED || location.hash.length > 1 ? null : import('@theatre/core').then(({ getProject }) => {
+  const apply = (v) => {
+    if (!from || !playing) return;
+    for (const k in board) pos[k] = from.pos[k] + (board[k] - from.pos[k]) * v.pull;
+    for (const k in HOME_LAMP) lamp[k] = from.lamp[k] + (HOME_LAMP[k] - from.lamp[k]) * v.lamp;
+    strings.draw(v.thread);
+  };
+  const reel = REDUCED || location.hash.length > 1 ? null : PHONE ? player(apply) : import('@theatre/core').then(({ getProject }) => {
     const sheet = getProject('Evidence Room', { state: shot }).sheet('Opening');
-    sheet.object('Shot', { pull: 0, lamp: 0, thread: 0 }).onValuesChange((v) => {
-      if (!from || !playing) return;
-      for (const k in board) pos[k] = from.pos[k] + (board[k] - from.pos[k]) * v.pull;
-      for (const k in HOME_LAMP) lamp[k] = from.lamp[k] + (HOME_LAMP[k] - from.lamp[k]) * v.lamp;
-      strings.draw(v.thread);
-    });
+    sheet.object('Shot', { pull: 0, lamp: 0, thread: 0 }).onValuesChange(apply);
     return sheet;
   }).catch(() => null);
 

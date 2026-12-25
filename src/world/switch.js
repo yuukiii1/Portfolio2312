@@ -4,7 +4,8 @@ import gsap from 'gsap';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
-import { dur } from '../config.js';
+import { REDUCED, dur } from '../config.js';
+import { sfx } from '../ui/ambience.js';
 
 const TILT = 0.6;
 
@@ -51,6 +52,35 @@ export function makeSwitch(scene) {
   fuse(g, [lever, target]);
 
   // A short: molten specks thrown out, a flash on the wall, a burn left behind
+  // Seen only by the camcorder: the edges of the box light up, to say this is what tripped
+  const edges = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, depthWrite: false });
+  const outline = new THREE.Group();
+  {
+    // The twelve edges of the housing, a finger's width proud of it
+    const [w, h, front, back, thick] = [0.48, 0.66, 0.07, -0.3, 0.026];
+    // The face is never broken up by the pipe fittings in front of it
+    const face = edges.clone();
+    face.depthTest = false;
+    face.color = edges.color;
+    const rod = (len, turn, ...at) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(thick, len + thick, thick), at[2] === front ? face : edges);
+      m.position.set(...at);
+      m.rotation.set(...turn);
+      outline.add(m);
+    };
+    for (const a of [-1, 1]) {
+      for (const z of [front, back]) {
+        rod(h * 2, [0, 0, 0], a * w, 0, z);
+        rod(w * 2, [0, 0, Math.PI / 2], 0, a * h, z);
+      }
+      for (const b of [-1, 1]) rod(front - back, [Math.PI / 2, 0, 0], a * w, b * h, (front + back) / 2);
+    }
+    fuse(outline);
+  }
+  outline.visible = false;
+  g.add(outline);
+  const glow = { v: 0 };
+  let marked = false;
   const N = 54;
   const spray = new THREE.BufferGeometry();
   spray.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 12), 3).setUsage(THREE.DynamicDrawUsage));
@@ -69,6 +99,7 @@ export function makeSwitch(scene) {
   const bits = Array.from({ length: N }, () => ({ life: 0, x: 0, y: 0, vx: 0, vy: 0, of: 1 }));
   const heat = { v: 0 };
   function burst(n) {
+    sfx('spark', { volume: 0.5 + n / 48, spread: 0.12 });
     for (const b of bits.filter((q) => q.life <= 0).slice(0, n)) {
       const a = Math.random() * Math.PI * 2;
       const v = 2 + Math.random() * 6.5;
@@ -79,9 +110,23 @@ export function makeSwitch(scene) {
     gsap.fromTo(heat, { v: 1 }, { v: 0, duration: 0.3, ease: 'power2.out', overwrite: true });
     gsap.to(burn.material, { opacity: `+=0.28`, duration: 0.2 });
   }
+  const shine = () => edges.color.setScalar(5.2 * glow.v);
   return {
     pickables: [target],
-    warm(on) { sparks.visible = flash.visible = burn.visible = on; },
+    warm(on) { sparks.visible = flash.visible = burn.visible = outline.visible = on; },
+    // Rings the box until the lamp is back. A slow swell, never a blink
+    mark(on) {
+      if (on === marked) return;
+      marked = on;
+      gsap.killTweensOf(glow);
+      if (on) outline.visible = true;
+      const tl = gsap.to(glow, { v: on ? 1 : 0, duration: dur(on ? 0.9 : 0.25), onUpdate: shine, onComplete() {
+        shine();
+        if (!on) outline.visible = false;
+        else if (!REDUCED) gsap.fromTo(glow, { v: 1 }, { v: 0.45, duration: 1.1, ease: 'sine.inOut', repeat: -1, yoyo: true, onUpdate: shine });
+      } });
+      return tl;
+    },
     // Three bursts, half a second apart
     short: () => gsap.timeline().add(() => burst(18), 0).add(() => burst(12), 0.78).add(() => burst(24), 1.36),
     tick(_, dt) {
@@ -112,6 +157,7 @@ export function makeSwitch(scene) {
       if (!alive && heat.v < 0.01) sparks.visible = flash.visible = false;
     },
     set(on) {
+      sfx(on ? 'switchOn' : 'switchOff', { volume: 0.9 });
       gsap.to(lever.rotation, { x: on ? -TILT : TILT, duration: dur(0.09), ease: 'power3.in', overwrite: true });
       neon.color.setRGB(...(on ? [0.03, 0.005, 0.003] : [4.5, 0.6, 0.15]));
     }

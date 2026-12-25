@@ -27,13 +27,64 @@ function saveBaked() {
     configureServer(server) {
       server.middlewares.use('/__bake', async (req, res) => {
         const name = new URL(req.url, 'http://local').searchParams.get('name');
-        if (req.method !== 'POST' || !/^(lite\/)?\w+(\.\d)?(\.glow)?$/.test(name)) return res.writeHead(400).end();
+        if (req.method !== 'POST' || !/^first\.json$|^(lite\/)?\w+(\.\d)?(\.glow)?$/.test(name)) return res.writeHead(400).end();
         const parts = [];
         for await (const part of req) parts.push(part);
         mkdirSync('src/baked/lite', { recursive: true });
-        writeFileSync(`src/baked/${name}.webp`, Buffer.concat(parts));
+        writeFileSync(`src/baked/${name.endsWith('.json') ? name : `${name}.webp`}`, Buffer.concat(parts));
         res.end();
       });
+    }
+  };
+}
+
+// Two round trips saved on a phone: the stylesheet travels inside the page, and
+// the board's pictures, the project covers and the drawing workers are all sent
+// for before the script that needs them arrives.
+// Computers are left alone, because only the script can tell which set they want.
+function headStart() {
+  const LATER = /^(env|tiles|doorFace|wiredGlass|hemp|fur|brass|steel|blood|handRed|paperShade)/; // not needed to open
+  return {
+    name: 'head-start',
+    apply: 'build',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const files = Object.values(bundle);
+        for (const css of files.filter((f) => f.fileName.endsWith('.css'))) {
+          const link = new RegExp(`<link[^>]+${css.fileName.replaceAll('.', '\\.')}[^>]*>`);
+          if (!link.test(html)) continue;
+          html = html.replace(link, () => `<style>${css.source}</style>`);
+        }
+        const pictures = files.filter((f) => f.originalFileNames?.some((n) => {
+          const name = normalizePath(n).match(/src\/baked\/lite\/(.+)\.webp$/)?.[1];
+          return name && !LATER.test(name);
+        })).map((f) => f.fileName.replace('build/', ''));
+        if (!pictures.length) this.error('No baked pictures found to ask for early; see headStart() in vite.config.js');
+        const worker = files.find((f) => /bake\.worker-.+\.js$/.test(f.fileName))?.fileName;
+        if (!worker) this.error('No drawing worker found; see headStart() in vite.config.js');
+        // Everybody opens on these two
+        const opening = files.filter((f) => f.originalFileNames?.some((n) => /src\/baked\/(first|lite\/env)\.webp$/.test(normalizePath(n)))).map((f) => `/${f.fileName}`);
+        if (opening.length !== 2) this.error('Thumbnails or reflections missing; open /?bake');
+        // First the script, then the pictures: on a phone line they would starve it
+        const ask = `
+    window.early = {};
+    for (const f of ${JSON.stringify(opening)}) early[f] = fetch(f, { priority: 'high' }).catch(() => null);
+    if (matchMedia('(pointer: coarse)').matches) {
+      early.hands = !window.OffscreenCanvas ? [] : Array.from({ length: Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => new Worker('/${worker}', { type: 'module' }));
+      new PerformanceObserver((list, seen) => {
+        if (early.late || !list.getEntries().some((e) => /build\\/index-.+js$/.test(e.name))) return;
+        seen.disconnect();
+        Promise.all(${JSON.stringify(opening)}.map((f) => early[f])).then(() => {
+          if (early.late) return;
+          for (const f of ${JSON.stringify(pictures)}) early['/build/' + f] = fetch('/build/' + f).catch(() => null);
+          siteData.then?.((d) => d?.projects.forEach((p) => /^assets\\/covers\\/\\d+\\.(jpg|webp)$/.test(p.image) && fetch('/' + p.image.replace(/covers\\/(\\d+)\\.\\w+/, 'covers/lite/$1.webp')).catch(() => {})));
+        });
+      }).observe({ type: 'resource', buffered: true });
+    }`;
+        return html.replace(/(window\.siteData = .+?)<\/script>/, (_, first) => `${first}${ask}</script>`);
+      }
     }
   };
 }
@@ -42,7 +93,7 @@ function saveBaked() {
 // be https: browsers keep motion sensors from plain http pages. It keeps its own
 // cache so it can run beside `npm run dev`.
 export default defineConfig(({ mode }) => ({
-  plugins: [realWasm(), ...(mode === 'phone' ? [] : [saveBaked()]), ...(mode === 'phone' ? [https()] : [])],
+  plugins: [realWasm(), headStart(), ...(mode === 'phone' ? [] : [saveBaked()]), ...(mode === 'phone' ? [https()] : [])],
   cacheDir: mode === 'phone' ? 'node_modules/.vite-phone' : 'node_modules/.vite',
   server: {
     open: false,

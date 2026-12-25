@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { LITE, REDUCED, dur } from '../config.js';
+import { sfx } from '../ui/ambience.js';
 
 // In the scene from the start: adding a light later rebuilds every shader
 export function heldLights(scene) {
@@ -76,7 +77,10 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
       .to(c.rotation, { z: tilt, duration: 0.6 }, 1.4)
       .to(c.position, { x: p.at.x, y: p.at.y, z: p.at.z, duration: 0.95, ease: 'power3.inOut' }, 1.95)
       .to(c.scale, { x: p.scale, y: p.scale, z: p.scale, duration: 0.95, ease: 'power3.inOut' }, 1.95)
-      .call(() => active === kit && light.to({ level: 0.8, fill: 0.24 }, 0.9), null, 2.0);
+      .call(() => active === kit && light.to({ level: 0.8, fill: 0.24 }, 0.9), null, 2.0)
+      .call(() => sfx('zip', { volume: 0.7 }), null, 0.75)
+      .call(() => sfx('crinkle', { volume: 0.7 }), null, 1.15)
+      .call(() => sfx('rustle', { volume: 0.6 }), null, 1.95);
     kit.onOpen(tl, 1.95);
     if (kit.spin) tl.fromTo(hand, { yaw: 0 }, { yaw: Math.PI * 2 + 0.45, pitch: 0.16, duration: 1.7, ease: 'power2.out', onUpdate: () => turnTo(kit) }, 2.0);
     lights(p.spot, true, tl, 2.0);
@@ -102,7 +106,9 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
       .to(c.scale, { x: 1, y: 1, z: 1, duration: 0.45 }, 0)
       .to(c.position, { x, y, duration: 0.4 }, 0.45)
       .to(kit.mouth, { k: 0, duration: 0.35, onUpdate: () => kit.film.open(kit.mouth.k) }, 0.8)
-      .to(kit.slider.position, { x: -kit.slide, duration: 0.35 }, 0.95);
+      .to(kit.slider.position, { x: -kit.slide, duration: 0.35 }, 0.95)
+      .call(() => sfx('crinkle', { volume: 0.5 }), null, 0.35)
+      .call(() => sfx('zipShut', { volume: 0.55, rate: 1.4 }), null, 0.95);
     kit.onClose(tl, 0.1);
     lights(null, false, tl, 0);
     if (REDUCED) tl.progress(1);
@@ -131,7 +137,11 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
       hand.zoom = next;
       touch();
     },
-    next: () => ready && active.next?.(),
+    next() {
+      if (!ready || !active.next) return;
+      sfx('page', { volume: 0.6, rate: 1.15 });
+      active.next();
+    },
     warm: (on) => { veil.visible = on; },
     tick(_, dt) {
       if (!ready || !active) return;

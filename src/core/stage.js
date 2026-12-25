@@ -1,3 +1,4 @@
+import './shaders.js';
 import * as THREE from 'three';
 import { DepthOfFieldEffect,
   EffectComposer, RenderPass, EffectPass, BloomEffect, VignetteEffect,
@@ -22,7 +23,7 @@ export function createStage(canvas, camera) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#050504');
 
-  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: LITE ? 2 : 4 });
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: LITE && !PHONE ? 2 : 4 });
   composer.addPass(new RenderPass(scene, camera));
   // Focus pull. Off, and free, whenever everything in shot is at one distance.
   const focus = { at: 10, range: 4, blur: 0 };
@@ -31,7 +32,7 @@ export function createStage(canvas, camera) {
   if (dofPass) composer.addPass(dofPass);
   if (!REDUCED && !LITE) composer.addPass(new EffectPass(camera, new MotionBlurEffect(camera, 13)));
   const noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY });
-  noise.blendMode.opacity.value = 0.08;
+  noise.blendMode.opacity.value = 0.03; // enough to keep dark ramps from banding, too little to see
   const lens = new LensEffect();
   // One merged pass: bloom only catches the bulb, the rest is grading
   composer.addPass(new EffectPass(
@@ -183,6 +184,43 @@ export function createStage(canvas, camera) {
         began = performance.now();
       }
     },
+    // Exchanges thumbnails for the real pictures, a few milliseconds at a time.
+    // `next` hands over [old, new]; carries on until `full` and nothing is left
+    async sharpen(next, full) {
+      const users = new Map();
+      const note = (t) => t?.image && users.set(t.image, (users.get(t.image) || new Set()).add(t));
+      scene.traverse((o) => {
+        note(o.isLight && o.map);
+        for (const m of [o.material].flat()) for (const k of MAPS) note(m?.[k]);
+      });
+      let over = false;
+      full.then(() => { over = true; });
+      const breath = () => new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
+      for (;;) {
+        const last = over;
+        const began = performance.now();
+        for (let pair; performance.now() - began < 7 && (pair = next());) {
+          const [was, now] = pair;
+          const list = users.get(was);
+          if (!list) continue;
+          // A different size needs new room on the card, so let go of the old first
+          for (const t of list) t.dispose();
+          const flip = !(window.ImageBitmap && now instanceof ImageBitmap);
+          for (const t of list) {
+            t.image = now;
+            t.flipY = flip;
+            t.needsUpdate = true;
+            renderer.initTexture(t);
+          }
+          users.delete(was);
+          users.set(now, list);
+          was.close?.();
+        }
+        touch();
+        if (last && performance.now() - began < 7) return;
+        await breath();
+      }
+    },
     // Gets part of the scene ready for a different set of lamps without holding
     // up the board: a little at a time, and never waiting on the graphics card
     async prepare(parts, lights, pause) {
@@ -196,11 +234,21 @@ export function createStage(canvas, camera) {
         renderer.setRenderTarget(null);
         lights.forEach((l) => { l.visible = false; });
       };
-      // In handfuls: each switch of lamps makes the next frame check every surface
-      const all = [casts, ...parts];
+      // One of each material, in handfuls: a whole group at once froze the board
+      // for a moment, and each switch of lamps makes the next frame check every surface
+      const known = new Set();
+      const all = [casts];
+      for (const o of parts) {
+        o.traverse((m) => {
+          const key = m.isMesh && !Array.isArray(m.material) && `${m.material.uuid}${m.receiveShadow}`;
+          if (!m.isMesh || known.has(key)) return;
+          if (key) known.add(key);
+          all.push(m);
+        });
+      }
       while (all.length) {
         await pause();
-        start(all.splice(0, 8));
+        start(all.splice(0, 5));
       }
       await Promise.all(waiting);
       const maps = new Set();

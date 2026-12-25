@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { fuse } from './fuse.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
+import { LITE } from '../config.js';
+
+const ROUND = LITE ? 80 : 160;
 
 // The enamel pendant over the board, built to hold up close.
 export function makeLamp() {
@@ -20,15 +23,15 @@ export function makeLamp() {
     roughness: 0.3, metalness: 0.15, clearcoat: 1, clearcoatRoughness: 0.18, side: THREE.DoubleSide
   });
   const profile = [[0.27, 0.5], [0.33, 0.47], [0.5, 0.35], [0.74, 0.21], [0.96, 0.07], [1.08, -0.02], [1.12, -0.06]];
-  add(new THREE.LatheGeometry(curve(profile), 160), outer);
+  add(new THREE.LatheGeometry(curve(profile), ROUND), outer);
   // White enamel lining, lit by its own bulb
   const lining = new THREE.MeshStandardMaterial({
     color: '#8f8873', roughness: 0.4, side: THREE.DoubleSide,
     emissive: '#ffd08a', emissiveMap: toTexture(baked('lampGlow')), emissiveIntensity: 0
   });
-  add(new THREE.LatheGeometry(curve(profile.map(([r, y]) => [r - 0.018, y - 0.014])), 160), lining);
+  add(new THREE.LatheGeometry(curve(profile.map(([r, y]) => [r - 0.018, y - 0.014])), ROUND), lining);
   const rolled = new THREE.MeshStandardMaterial({ color: '#17211c', roughness: 0.35, metalness: 0.5 });
-  add(new THREE.TorusGeometry(1.118, 0.022, 16, 160).rotateX(Math.PI / 2), rolled, -0.062);
+  add(new THREE.TorusGeometry(1.118, 0.022, 16, ROUND).rotateX(Math.PI / 2), rolled, -0.062);
 
   // Cast neck: stepped collar, vent ribs, screws, cable gland
   const iron = new THREE.MeshStandardMaterial({ color: '#2b2c2a', roughness: 0.42, metalness: 0.75 });

@@ -51,7 +51,7 @@ export function makeClip() {
 // `mono` sheets can fade between black and white and colour
 export function sheetMaterial(source, { relief, mono, ...more } = {}) {
   const m = new THREE.MeshStandardMaterial({
-    map: toTexture(source), roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.5,
+    map: toTexture(source), roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true,
     ...(relief && { bumpMap: paperRelief(...relief), bumpScale: 3 }), ...more
   });
   return mono ? printMaterial(m) : m;

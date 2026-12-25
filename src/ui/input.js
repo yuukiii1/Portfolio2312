@@ -1,4 +1,5 @@
 import { TOUCH } from '../config.js';
+import { sfx } from './ambience.js';
 
 // Pointer handling on the canvas: hover, click, drag evidence, pan, zoom.
 export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }) {
@@ -63,6 +64,7 @@ export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }
     if (pointers.size === 2) {
       const now = spread();
       const [a, b] = [...pointers.values()];
+      if (Math.abs(pinch / now - 1) > 0.012) sfx('swell', { volume: 0.7, rate: now > pinch ? 1.1 : 0.85, gap: 480 });
       world.rig.zoom(pinch / now, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
       pinch = now;
       return;
@@ -71,7 +73,10 @@ export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }
       if (Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) < 6) return;
       dragging = true;
       tip.hidden = true;
-      if (grabbed) world.raise(grabbed);
+      if (grabbed) {
+        world.raise(grabbed);
+        sfx('lift', { volume: 0.8 });
+      }
     }
     const dx = e.clientX - prev.clientX;
     const dy = e.clientY - prev.clientY;
@@ -83,7 +88,10 @@ export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }
     if (!pointers.delete(e.pointerId)) return;
     world.inspector.grab(false);
     if (dragging) {
-      if (grabbed) onMoved();
+      if (grabbed) {
+        sfx('drop', { volume: 0.7 });
+        onMoved();
+      }
       if (!pointers.size) dragging = false;
       grabbed = null;
       return;
@@ -107,7 +115,10 @@ export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (world.inspector.holding()) world.inspector.zoom(Math.exp(-e.deltaY * 0.0011));
-    else if (getView() === 'home') world.rig.zoom(Math.exp(e.deltaY * 0.0011), e.clientX, e.clientY);
+    else if (getView() === 'home') {
+      sfx('swell', { volume: 0.7, rate: e.deltaY < 0 ? 1.1 : 0.85, gap: 480 });
+      world.rig.zoom(Math.exp(e.deltaY * 0.0011), e.clientX, e.clientY);
+    }
   }, { passive: false });
 
   return { isBusy: () => pointers.size > 0 };

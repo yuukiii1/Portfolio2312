@@ -1,17 +1,19 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { LOOK_LEFT, REDUCED, STAND, TOUCH, dur } from '../config.js';
+import { BOARD, LOOK_LEFT, REDUCED, STAND, TOUCH, dur } from '../config.js';
 
 const FOV = 40;
 const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 const UP = new THREE.Vector3(0, 1, 0);
+const EDGE = 0.5; // the timber round the board
+const GIVE = 0.55;
 const BOARD_VIEW = 12.5; // visible height: the board, the lamp and some wall
 
 export function createRig() {
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.5, 80);
   const pos = { x: 0, y: 0, z: 22, drift: 0 };
   const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
-  const look = { turn: 0, breath: 1 }; // turn: 0 faces the board, 1 looks through the door
+  const look = { turn: 0, breath: 1, dip: 0 }; // turn: 0 faces the board, 1 looks through the door; dip: eyes down
   // Where the phone is pointing, away from straight ahead
   const glance = { yaw: 0, pitch: 0, sy: 0, sp: 0, gain: 1, sg: 1 };
   let view = { w: 1, h: 1 };
@@ -44,9 +46,17 @@ export function createRig() {
   }
 
   const unitsPerPx = () => (2 * pos.z * TAN) / view.h;
+  // The view never leaves the board: a side can be pushed as far as the frame
+  // and no further. Pushing on gives a little, then glides back.
+  let anchor = { x: 0, y: 0 }; // where the last planned move stopped is always allowed
+  let pushed = false;
+  const held = (axis, z, v) => {
+    const half = z * TAN * (axis === 'x' ? view.w / view.h : 1);
+    const edge = Math.max(0, (axis === 'x' ? BOARD.w : BOARD.h) / 2 + EDGE - half);
+    return THREE.MathUtils.clamp(v, Math.min(-edge, anchor[axis]), Math.max(edge, anchor[axis]));
+  };
   const clamp = (p) => {
-    p.x = THREE.MathUtils.clamp(p.x, -7, 7);
-    p.y = THREE.MathUtils.clamp(p.y, -4.2, 4.2);
+    for (const axis of ['x', 'y']) p[axis] = held(axis, p.z, p[axis]);
   };
 
   // Two ways to travel. `trip` is a planned move; `goal` is where the wheel or
@@ -59,7 +69,7 @@ export function createRig() {
   };
 
   return {
-    camera, pos, look, frame, hold, home, unitsPerPx,
+    camera, pos, look, frame, hold, home, isWide, unitsPerPx,
     glance: (yaw, pitch) => Object.assign(glance, { yaw, pitch }),
     // How much of that counts: all of it at the board, a little over a document
     steady: (gain) => { glance.gain = gain; },
@@ -67,6 +77,8 @@ export function createRig() {
     to(target, d = 1.7) {
       halt();
       goal = null;
+      pushed = false;
+      anchor = { x: target.x, y: target.y };
       const from = { ...pos };
       const run = { t: 0 };
       const ratio = target.z / from.z;
@@ -92,11 +104,17 @@ export function createRig() {
     },
     pan(dx, dy) {
       halt();
+      pushed = true;
       const k = unitsPerPx();
       for (const p of goal ? [pos, goal] : [pos]) {
-        p.x -= dx * k;
-        p.y += dy * k;
-        clamp(p);
+        for (const [axis, by] of [['x', -dx * k], ['y', dy * k]]) {
+          const over = p[axis] - held(axis, p.z, p[axis]);
+          // The further past the edge, the less it moves; back is always free
+          const k2 = over * by > 0 || !over ? Math.max(0, 1 - Math.abs(over) / GIVE) : 1;
+          const next = p[axis] + by * k2;
+          const edge = held(axis, p.z, next);
+          p[axis] = Math.abs(over) > GIVE ? next : THREE.MathUtils.clamp(next, edge - GIVE, edge + GIVE);
+        }
       }
     },
     zoom(k, px, py) {
@@ -119,6 +137,10 @@ export function createRig() {
         for (const key in goal) pos[key] += (goal[key] - pos[key]) * k;
         if (Math.abs(goal.z - pos.z) + Math.abs(goal.x - pos.x) + Math.abs(goal.y - pos.y) < 0.002) goal = null;
       }
+      if (pushed && !goal) {
+        const k = 1 - Math.exp(-dt * 5);
+        for (const axis of ['x', 'y']) pos[axis] += (held(axis, pos.z, pos[axis]) - pos[axis]) * k;
+      }
       if (!REDUCED && !TOUCH) {
         const k = Math.min(1, dt * 4);
         mouse.sx += (mouse.x - mouse.sx) * k;
@@ -139,8 +161,9 @@ export function createRig() {
         // Straighten up to standing height while the head turns
         camera.position.lerp(STAND, look.turn);
         camera.rotateOnWorldAxis(UP, look.turn * LOOK_LEFT);
+        camera.rotateX(-look.dip * look.turn);
       }
-      const ease = 1 - Math.exp(-dt * 11);
+      const ease = 1 - Math.exp(-dt * 9);
       glance.sg += (glance.gain - glance.sg) * (1 - Math.exp(-dt * 4));
       glance.sy += (glance.yaw - glance.sy) * ease;
       glance.sp += (glance.pitch - glance.sp) * ease;

@@ -3,13 +3,13 @@ import gsap from 'gsap';
 import { loadData, loadFonts } from './core/assets.js';
 import { createWorld, openStage } from './world/index.js';
 import { INDEX_ROWS } from './world/textures.js';
-import { BOARD_COUNT, drawSheets, loadBoard, paperUrl, sheetCount } from './core/bake.js';
+import { drawSheets, loadBoard, paperUrl } from './core/bake.js';
 import { createIntro } from './motion/intro.js';
 import { createIdleManager } from './motion/idle.js';
 import { createShortCircuit } from './motion/shortcircuit.js';
 import { createLoader } from './ui/loader.js';
 import { createPanel } from './ui/panel.js';
-import { ambience } from './ui/ambience.js';
+import { ambience, sfx } from './ui/ambience.js';
 import { bindInput } from './ui/input.js';
 import { tearElement } from './world/torn.js';
 import { LITE, PHONE, REDUCED, TOUCH, dur, gl } from './config.js';
@@ -18,12 +18,9 @@ const $ = (s) => document.querySelector(s);
 const STAMPS = ['ARCHIVED', 'CONFIDENTIAL', 'DS *', 'HIRE ME', 'IK YOU ARE ENJOYING IT', 'BHENCH*D', 'TMKC LAWDE BAS KAR'];
 
 if (import.meta.env.DEV && location.search === '?bake') await import('./core/bakeout.js').then((m) => m.bakeOut());
+tearElement($('.gate-card'), 13, 9); // it is already on show
 const loader = createLoader();
-// Most of the wait is pictures arriving, so that is most of the bar
-let got = 0;
-let expected = BOARD_COUNT + 18;
-const arrived = () => loader.set((++got / expected) * 0.6);
-const board = gl && loadBoard(arrived); // under way while everything else downloads
+const board = gl && loadBoard(() => loader.set(0.35)); // under way while everything else downloads
 const phone = PHONE ? import('./ui/gyro.js') : null; // only things held in the hand can be moved to look around
 loadFonts();
 const data = await loadData().catch((err) => {
@@ -70,6 +67,7 @@ function render(d) {
 function hint() {
   if (view !== 'home') return '';
   if (!$('#cue').hidden) return '';
+  if (tripped && document.body.classList.contains('is-night')) return TOUCH ? 'Tap the glowing switch' : 'The glowing switch turns the lamp back on';
   if (!lampOn && !document.body.classList.contains('is-night')) return 'The lamp is off. Try night vision.';
   if (gyro?.isNew()) return 'Move your phone to look around';
   return TOUCH ? 'Tap the file to open it' : 'Click the file to open it';
@@ -82,6 +80,7 @@ $('#sound').addEventListener('click', async () => {
   $('#sound').setAttribute('aria-pressed', String(on));
 });
 $('#index-toggle').addEventListener('click', () => {
+  sfx('rustle', { volume: 0.6 });
   const open = $('#index').hidden;
   $('#index').hidden = !open;
   $('#index-toggle').setAttribute('aria-expanded', String(open));
@@ -112,17 +111,22 @@ function step(by) {
 
 // The switch on the wall, also on L and in the index
 let lampOn = true;
-function toggleLamp() {
+let tripped = false;
+function toggleLamp(short = false) {
   if (!world || !entered) return;
   lampOn = !lampOn;
-  world.power(lampOn);
+  const mended = lampOn && tripped;
+  tripped = !lampOn && short;
+  world.power(lampOn, short);
   ambience.lamp(lampOn);
   pad.rumble(0.2, 0.5, 60);
   if (lampOn) cue(false);
+  // The light is back, so there is nothing left to film in the dark
+  if (mended && document.body.classList.contains('is-night')) toggleNight();
   $('#lamp').textContent = lampOn ? 'Turn lamp off' : 'Turn lamp on';
   $('#hint').textContent = hint();
 }
-$('#lamp').addEventListener('click', toggleLamp);
+$('#lamp').addEventListener('click', () => toggleLamp());
 
 // After a short: a note above the night vision button, pointing at it
 let nod = null;
@@ -151,8 +155,13 @@ function toggleNight() {
 }
 $('#night').addEventListener('click', toggleNight);
 
+// Every other control: a finger on paper
+document.addEventListener('click', (e) => {
+  if (e.target.closest('a, button')) sfx('tap', { volume: 0.7 });
+}, true);
+
 /* ---------- start ---------- */
-for (const [sel, amp, rim] of [['#panel', 13, 9], ['.gate-card', 13, 9], ['#index', 9, 6], ['#tip', 5, 3], ['#cue', 7, 5], ['.hud .btn', 5, 3]]) {
+for (const [sel, amp, rim] of [['#panel', 13, 9], ['#index', 9, 6], ['#tip', 5, 3], ['#cue', 7, 5], ['.hud .btn', 5, 3]]) {
   document.querySelectorAll(sel).forEach((el) => tearElement(el, amp, rim));
 }
 
@@ -164,11 +173,11 @@ panel = createPanel(data, {
 
 const gate = $('#gate');
 let intro = null;
+let sharp = null; // settles when every thumbnail has been replaced
 try {
   if (!gl) throw new Error('WebGL is not available');
-  expected = BOARD_COUNT + sheetCount(data);
-  const sheets = drawSheets(data, arrived);
-  world = await createWorld(openStage($('#scene')), data, { board, sheets }, (p) => loader.set(0.6 + p * 0.34));
+  const sheets = drawSheets(data, () => loader.set(0.45));
+  world = await createWorld(openStage($('#scene')), data, { board, sheets }, (p) => loader.set(0.45 + p * 0.5));
   intro = createIntro(world);
 } catch (err) {
   // No WebGL: the index and every document still work
@@ -192,12 +201,14 @@ function enter(cut) {
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving() && world.rig.look.turn < 0.01, () => {
       if (!lampOn) return;
       cue(true);
-      toggleLamp();
+      toggleLamp(true);
     });
     // Never while something is open, moving, or in the visitor's hand
     createIdleManager(world, () => (view === 'home' || view === 'file') && $('#index').hidden
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving(), (kind) => {
       ambience.nextRoom(kind !== null);
+      sfx(kind !== null ? 'riseIn' : 'riseOut', { volume: 0.6, rate: 0.85 });
+      if (kind !== null) sfx('creak', { volume: 0.7, after: 1500 });
       if (kind !== null) pad.rumble(0.15, 0.3 + kind * 0.2, 500);
     });
   }
@@ -252,11 +263,16 @@ if (world) {
     settle = setTimeout(() => entered && world.focus(view, ['home', 'file'].includes(view) ? {} : panel.inset(), 0.5), 150);
   });
   gyro = phone && (await phone).createGyro(world.rig, () => {
-    $('#gyro').textContent = gyro.isOn() ? 'Phone motion off' : 'Phone motion on';
+    $('#gyro').lastChild.textContent = gyro.isOn() ? 'Stop exploring' : 'Explore the room';
+    $('#gyro').setAttribute('aria-pressed', String(gyro.isOn()));
     $('#hint').textContent = hint();
   });
   $('#gyro').hidden = !gyro?.supported;
-  $('#gyro').addEventListener('click', () => (gyro.isOn() ? gyro.stop() : gyro.start()));
+  // Asked for inside the tap, which is the only time an iPhone will listen
+  $('#gyro').addEventListener('click', async () => {
+    if (gyro.isOn()) return gyro.stop();
+    if (!await gyro.start()) $('#hint').textContent = 'Motion is blocked. Allow it in browser settings.';
+  });
   await world.warm();
   // Controllers announce themselves; until one does there is nothing to load
   const plug = () => import('./ui/gamepad.js').then(({ createGamepad }) => { pad = createGamepad({
@@ -264,7 +280,7 @@ if (world) {
     canvas: $('#scene'),
     getView: () => view,
     isEntered: () => entered,
-    onStart: () => enter(REDUCED),
+    onStart: () => begin(REDUCED),
     onBack: back,
     onIndex: () => $('#index-toggle').click(),
     onStep: step,
@@ -279,13 +295,17 @@ if (paperUrl) document.documentElement.style.setProperty('--grain', `url(${new U
 await loader.leave(() => {
   if (parse() !== 'home') return enter(true);
   intro?.warmUp();
-  // The form is laid down on the desk as the print drops away
-  if (!REDUCED) gate.firstElementChild.animate([{ transform: 'translateY(120%) rotate(-5deg)' }, { transform: 'none' }], { duration: 760, delay: 160, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.3,1)' });
 });
-gate.classList.add('is-ready');
+sharp = world?.sharpen();
 $('#enter').disabled = false;
-// Asked for inside the tap, which is the only time an iPhone will listen
-const move = () => { if (!REDUCED) gyro?.start(); };
-$('#enter').addEventListener('click', () => { move(); enter(REDUCED); });
-$('#skip').addEventListener('click', () => { move(); enter(true); });
+// Read the form in under a second on a slow line, and the pictures may still be
+// on their way: hold the lamp for them, but not for long
+async function begin(cut) {
+  if (entered || $('#enter').disabled) return;
+  $('#enter').disabled = $('#skip').disabled = true;
+  await Promise.race([sharp, new Promise((done) => { setTimeout(done, 2500); })]);
+  enter(cut);
+}
+$('#enter').addEventListener('click', () => begin(REDUCED));
+$('#skip').addEventListener('click', () => begin(true));
 if (parse() !== 'home') enter(true); // the address changed while it was leaving

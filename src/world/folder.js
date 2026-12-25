@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { sfx } from '../ui/ambience.js';
 import { addGlow } from './glow.js';
 import * as T from './textures.js';
 import { makeClip, paperGeo } from './paper.js';
@@ -15,7 +16,7 @@ const REST_TILT = -0.018;
 export function buildFolder(stage) {
   const group = new THREE.Group();
   const face = (c, side = THREE.FrontSide) => new THREE.MeshStandardMaterial({
-    map: toTexture(c), roughness: 0.85, alphaTest: 0.5, side, bumpMap: paperRelief(2.8, 3.7), bumpScale: 3, shadowSide: THREE.DoubleSide
+    map: toTexture(c), roughness: 0.85, alphaTest: 0.5, alphaToCoverage: true, side, bumpMap: paperRelief(2.8, 3.7), bumpScale: 3, shadowSide: THREE.DoubleSide
   });
   const edge = new THREE.MeshBasicMaterial({ visible: false });
   const add = (parent, geo, mat, x = 0, y = 0, z = 0) => {
@@ -52,7 +53,7 @@ export function buildFolder(stage) {
   const name = baked('fileLabel');
   const labelTex = toTexture(name);
   const label = add(cover, new THREE.PlaneGeometry(2.45, 1.274), new THREE.MeshStandardMaterial({
-    map: labelTex, alphaTest: 0.5, bumpMap: paperRelief(2.45, 1.27), bumpScale: 2.5, emissiveMap: labelTex, emissive: '#ffe0a3', emissiveIntensity: 0, roughness: 0.8
+    map: labelTex, alphaTest: 0.5, alphaToCoverage: true, bumpMap: paperRelief(2.45, 1.27), bumpScale: 2.5, emissiveMap: labelTex, emissive: '#ffe0a3', emissiveIntensity: 0, roughness: 0.8
   }), 0, -0.3, 0.013);
   addGlow(label, name);
   const photo = new THREE.Group();
@@ -95,6 +96,7 @@ export function buildFolder(stage) {
     set(next) {
       if (next === open) return;
       open = next;
+      sfx(open ? 'fileOpen' : 'fileShut', { volume: 0.9, after: open ? 180 : 0 });
       markRow(-1);
       const d = open ? 1.25 : 0.95;
       stage.touch(d + 0.4);

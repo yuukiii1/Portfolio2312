@@ -4,21 +4,23 @@ import { makeFlies } from './flies.js';
 import { makeLamp } from './lamp.js';
 import { baked } from '../core/bake.js';
 import { toTexture } from '../core/assets.js';
+import { sfx } from '../ui/ambience.js';
 import { HOME_LAMP, LAMP_AT, LAMP_THROW, LITE, REDUCED, dur } from '../config.js';
 
 const DECAY = 0.35; // enamel shades even out the falloff; bare bulbs would be 2
 const POWER = 11;
 
-// A tired bulb: every so often it dips once or twice, never fast enough to
-// strobe. Steps are [seconds from start, brightness].
-const DIP = [[0, 0.5], [0.07, 0.92], [0.3, 0.62], [0.42, 1.06], [0.5, 1]];
+// A tired bulb: a quick double stutter, then a second or more of calm, so there
+// are never three flashes in any second. Steps are [seconds from start, brightness].
+const DIP = [[0, 0.42], [0.04, 0.95], [0.13, 0.55], [0.18, 1.06], [0.23, 1]];
+const CALM = 1; // shortest rest between stutters
 export function makeFlicker(least, spread) {
-  let next = least + 2;
+  let next = least + 1;
   return (t) => {
     if (t < next) return 1;
     const since = t - next;
-    if (since > 0.55) {
-      next = t + least + Math.random() * spread;
+    if (since > 0.25) {
+      next = t + Math.max(CALM, least) + Math.random() * spread;
       return 1;
     }
     return DIP.findLast(([at]) => since >= at)[1];
@@ -66,7 +68,7 @@ export function buildLighting(stage) {
   const flies = REDUCED ? null : makeFlies(2, scene, at);
   scene.add(head.group);
 
-  const flicker = makeFlicker(4, 8);
+  const flicker = makeFlicker(1.4, 2.8);
   const gloss = [];
   const aim = new THREE.Vector3();
   const swing = new THREE.Quaternion();
@@ -75,8 +77,15 @@ export function buildLighting(stage) {
     return (at.z / d) * d ** -DECAY;
   };
 
+  let dipped = false;
   function tick(t, eye) {
-    const hum = REDUCED ? 1 : flicker(t) * (1 + Math.sin(t * 13) * 0.012 + Math.sin(t * 37.7) * 0.008);
+    const dip = REDUCED ? 1 : flicker(t);
+    // A dying bulb ticks as its filament dips
+    if (dip < 0.7 !== dipped) {
+      dipped = !dipped;
+      if (dipped && mains.v > 0.5 && api.facing > 0) sfx('flick', { volume: 0.55 * api.facing * Math.min(1, lamp.level), spread: 0.12 });
+    }
+    const hum = REDUCED ? 1 : dip * (1 + Math.sin(t * 13) * 0.012 + Math.sin(t * 37.7) * 0.008);
     // The camcorder stops down: the lamp would drown out everything else
     const on = lamp.level * mains.v * hum * (1 - 0.72 * stage.lens.night);
     if (flies) {
@@ -97,13 +106,14 @@ export function buildLighting(stage) {
 
   const api = {
     // The mains sagging while something shorts. Slow enough never to strobe
-    brownout: () => gsap.timeline()
+    brownout: () => gsap.timeline({ onStart: () => sfx('sag', { volume: 0.8 }) })
       .to(mains, { v: 0.55, duration: 0.06 }).to(mains, { v: 0.95, duration: 0.12 }, 0.36)
       .to(mains, { v: 0.28, duration: 0.05 }, 0.82).to(mains, { v: 0.8, duration: 0.16 }, 1.18),
     lamp, tick, gloss, at,
     // Contacts bounce as it strikes; the filament cools more slowly than it lights
     power(on) {
       gsap.killTweensOf(mains);
+      if (on) sfx('strike', { volume: 0.7, after: 40 });
       if (REDUCED) mains.v = on ? 1 : 0;
       else if (!on) gsap.to(mains, { v: 0, duration: 0.22, ease: 'power2.out' });
       else gsap.timeline().to(mains, { v: 0.7, duration: 0.04 }).to(mains, { v: 0.15, duration: 0.09 }).to(mains, { v: 1, duration: 0.28, ease: 'power2.out' }, '+=0.07');

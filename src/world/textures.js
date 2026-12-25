@@ -1190,30 +1190,6 @@ export function tiles() {
   return [c, b];
 }
 
-export function shroud() {
-  const [c, x] = make(1024, 2048);
-  const [b, y] = make(1024, 2048);
-  stock(x, 1024, 2048, '#adb0ab', { grain: 0.1, stain: 0.12 });
-  y.fillStyle = '#808080';
-  y.fillRect(0, 0, 1024, 2048);
-  for (let i = 0; i < 40000; i++) {
-    const v = Math.round(rnd(70, 190));
-    y.fillStyle = `rgba(${v},${v},${v},.5)`;
-    if (i % 2) y.fillRect(rnd(1024), rnd(2048), rnd(4, 18), 1.4);
-    else y.fillRect(rnd(1024), rnd(2048), 1.4, rnd(4, 18));
-  }
-  // Old damp, darkest where the cloth is tied
-  for (const [px, py, r, a] of [[512, 1880, 330, 0.55], [300, 1600, 260, 0.4], [760, 1300, 240, 0.3], [200, 620, 200, 0.3], [880, 100, 260, 0.4]]) {
-    const g = x.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, `rgba(46,36,26,${a})`);
-    g.addColorStop(0.7, `rgba(46,36,26,${a * 0.6})`);
-    g.addColorStop(1, 'rgba(46,36,26,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, 1024, 2048);
-  }
-  return [c, b];
-}
-
 /* ---------- plastic ---------- */
 
 // Fine moulded grain with a few pocket scratches
@@ -1414,6 +1390,12 @@ export function folderInside(s, img) {
   bar(x, 'SUBJECT', 130, 124, 784, 76);
   const k = Math.min(img.width, img.height);
   x.drawImage(img, 0, 0, k, k, 130, 240, 400, 400);
+  // Printed a tenth brighter than the file: the same picture added over itself
+  x.globalCompositeOperation = 'lighter';
+  x.globalAlpha = 0.1;
+  x.drawImage(img, 0, 0, k, k, 130, 240, 400, 400);
+  x.globalCompositeOperation = 'source-over';
+  x.globalAlpha = 1;
   [['NAME', s.name], ['AGE', s.age], ['SEX', s.sex], ['LOCATION', s.location]].forEach(([a, b], i) => {
     x.font = `34px ${COPY}`;
     x.fillText(a, 566, 268 + i * 100);

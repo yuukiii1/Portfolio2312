@@ -6,33 +6,19 @@
   <title>Dheeman Shrivastav — Portfolio</title>
   <meta name="description" content="Multimedia design, branding, and visual storytelling portfolio of Dheeman Shrivastav." />
   <meta name="theme-color" content="#10100e" />
-  <link rel="icon" type="image/jpeg" href="/assets/about/about-01.jpeg" />
+  <link rel="icon" type="image/png" href="/assets/about/icon.png" />
   <link rel="apple-touch-icon" href="/assets/about/about-01.jpeg" />
   <link rel="preload" href="/fonts/Merchant_Copy.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" href="/fonts/Jacquard12-Regular.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Merchant_Copy_Doublesize.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/Merchant_Copy_Wide.woff2" as="font" type="font/woff2" crossorigin />
   <script>window.siteData = %PROD% && fetch('/api/portfolio').then((r) => (r.ok ? r.json() : null)).catch(() => null);</script>
   <!-- Inline so the loader is styled before anything else has arrived -->
   <style>
     @font-face { font-family: 'Merchant Copy'; src: url('/fonts/Merchant_Copy.woff2') format('woff2'); font-display: block; }
     @font-face { font-family: 'Jacquard 12'; src: url('/fonts/Jacquard12-Regular.woff2') format('woff2'); font-display: block; }
     body { background: #10100e; margin: 0; }
-    body:not(.is-loaded) > :not(#loader, noscript) { visibility: hidden !important; }
-    #loader { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; background: #0b0b0a; color: #d6c6a5; font: 28px/1.1 'Merchant Copy', monospace; text-align: center; }
-    #loader .print { width: 210px; padding: 12px 12px 46px; background: #d9d0ba; transform: rotate(-2deg); position: relative; transform-style: preserve-3d; }
-    #loader img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #0d0c0a; filter: grayscale(1); }
-    #loader .undeveloped { position: absolute; inset: 12px 12px 46px; background: #0d0c0a; }
-    #loader b { margin-top: 30px; font: 400 34px/1 'Jacquard 12', serif; }
-    #loader p { margin: 10px 0 0; }
-    #loader { overflow: hidden; perspective: 900px; }
-    .is-loaded #loader { pointer-events: none; }
-    /* Tape: a chain of short pieces, each hinged on the one before */
-    .tape { position: absolute; width: 98px; height: 34px; transform-style: preserve-3d; }
-    .tape i { position: absolute; left: 100%; top: 0; width: 14px; height: 34px; transform-style: preserve-3d; transform-origin: 0 50%; }
-    .tape > i { left: 0; }
-    .tape i::before, .tape i::after { content: ''; position: absolute; inset: 0 -1px 0 0; background: #c9b585; backface-visibility: hidden; }
-    .tape i::after { background: #ece2c4; transform: rotateY(180deg); }
-    .tape > i::before { clip-path: polygon(30% 0, 100% 0, 100% 100%, 12% 100%, 40% 86%, 8% 70%, 34% 55%, 4% 38%, 36% 20%); }
-    .tape i:not(:has(i))::before { clip-path: polygon(0 0, 78% 0, 60% 16%, 96% 32%, 64% 48%, 92% 66%, 58% 82%, 84% 100%, 0 100%); }
+    body:not(.is-loaded) > :not(#loader, #gate, noscript) { visibility: hidden !important; }
+    #loader { position: fixed; inset: 0; z-index: 29; background: #0b0b0a; }
   </style>
 </head>
 <body>
@@ -40,27 +26,25 @@
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <filter id="rough" x="-2%" y="-6%" width="104%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="7" /><feDisplacementMap in="SourceGraphic" scale="4.5" /></filter>
   </svg>
-  <!-- A photograph develops while everything else loads -->
-  <div id="loader" role="status" aria-live="off">
-    <div class="print"><img src="/assets/about/about-01.webp" alt="" fetchpriority="high" /><span class="undeveloped"></span>
-      <span class="tape" data-turn="-138" style="left:-44px;bottom:-6px;transform:rotate(-138deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>
-      <span class="tape" data-turn="-42" style="right:-44px;bottom:-6px;transform:rotate(-42deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>
-      <span class="tape" data-turn="138" style="left:-44px;top:-4px;transform:rotate(138deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>
-      <span class="tape" data-turn="42" style="right:-44px;top:-4px;transform:rotate(42deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>
-    </div>
-    <b>Dheeman Shrivastav</b>
-    <p id="load-text">Developing 0%</p>
-  </div>
+  <div id="loader"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
 
-  <!-- Opening -->
+  <!-- Opening. The form is there at once; its print is rolled while the room loads -->
   <div id="gate">
     <div class="gate-card">
       <p class="gate-room">PROJECT EVIDENCE ROOM</p>
-      <dl class="cells">
-        <div class="full"><dt>Case file</dt><dd>DS-2026</dd></div>
-        <div class="full"><dt>Subject</dt><dd data-set="name">DHEEMAN SHRIVASTAV</dd></div>
-      </dl>
+      <div class="gate-form">
+        <div class="thumb" aria-hidden="true">
+          <img src="/assets/print.webp" alt="" width="300" height="380" fetchpriority="high" />
+          <span class="unrolled"></span>
+          <b>ON FILE</b>
+        </div>
+        <dl class="cells">
+          <div class="full"><dt>Case file</dt><dd>DS-2026</dd></div>
+          <div class="full"><dt>Subject</dt><dd data-set="name">DHEEMAN SHRIVASTAV</dd></div>
+          <div class="full"><dt>Right thumb</dt><dd id="load-text" role="status" aria-live="off">Rolling 0%</dd></div>
+        </dl>
+      </div>
       <button id="enter" class="btn btn-main" type="button" disabled>Explore this file</button>
       <div class="gate-row">
         <button id="skip" class="btn" type="button">Skip intro</button>
@@ -84,11 +68,11 @@
     <a href="#contact">Contact</a>
     <a href="#store">Store</a>
     <button id="lamp" type="button">Turn lamp off</button>
-    <button id="gyro" type="button" hidden>Phone motion on</button>
     <a id="resume" href="/Dheeman_Resume+COV_2026.pdf" download>Resume (PDF)</a>
     <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Map: OpenStreetMap contributors</a>
   </nav>
   <footer class="hud hud-bottom">
+    <button id="gyro" class="btn" type="button" aria-pressed="false" hidden>Explore the room</button>
     <button id="night" class="btn" type="button" aria-pressed="false">Night vision</button>
     <p id="cue" role="status" hidden>
       <b>Short circuit</b>The switch has tripped and the lamp is out. Use night vision.

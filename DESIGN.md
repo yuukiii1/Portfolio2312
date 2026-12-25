@@ -48,8 +48,8 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 | White | `#e2ddcd` | contact receipt |
 | Pink | `#d9b3a5` | property slip (store) |
 
-- Red belongs to objects: thread, pins, stamps, evidence tape. Never a button,
-  link or heading.
+- Red belongs to objects: thread, pins, stamps, evidence tape, grease pencil. Never a
+  button, link or heading.
 - Case photographs, the photo pile and the map are black and white. Colour comes
   back only on the thing being looked at (hovered, opened, or front of the pile).
 - Newsprint is washed out: lifted ink, tide lines, no strong blacks.
@@ -88,13 +88,15 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - While something is held, everything behind it goes about 70% dark. No captions.
 - Bags are inspected, not just opened: the seal unzips, the contents come out to
   the camera, the room dims, and they can be turned by hand. Leaving puts them back.
-- Besides the breathing, two things move on their own. The receipt sways in a slow draught, and the lamp. The bulb dips now and then, at most twice in half
-  a second and seconds apart (fast flashing can trigger seizures), and two flies
+- Besides the breathing, two things move on their own. The receipt sways in a slow draught, and the lamp. The bulb stutters every few
+  seconds: two quick dips, then at least a second of calm. Never three flashes in any second
+  (fast flashing can trigger seizures). Two flies
   circle it. Their shadows cross the board, and the lens when one passes in front. All of it stops under reduced motion.
-- After 18 seconds without input on the board or the file, the camera turns left to
-  a half-open door. In the dark room behind it hangs a still, wrapped figure: a
-  silhouette, feet up, no noose, no wounds, no face. Old blood is on the tiles, never
-  on the figure. Looks cycle: far off, then close, then only the rope. Any input turns the camera back,
+- After 45 seconds without input on the board or the file, the camera turns left to
+  a half-open door. In the dark room behind it hangs a clean old skeleton, the
+  anatomy-room kind (`skeleton.js`): feet up, tied at the ankles, no noose, no wounds.
+  Old blood is on the tiles, never on the bones. Looks cycle: far off, then close, then the rope gives and it drops
+  in a heap, eyes following (`collapse.js`): bones only, nothing breaks off. Any input turns the camera back,
   faster than it left. `src/motion/idle.js` is the only idle timer. It never runs over
   an open document, menu or animation, or under reduced motion.
 - Page text is there when the paper arrives. It never fades or slides in.
@@ -112,13 +114,17 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - Sticky notes are taped flat to the board and cast no shadow.
 - The room is empty but for the board, the lamp, its switch and the door
 - Motion blur follows the camera, exposes for 1/100s, and is off in reduced motion.
-- Sound is room tone only (Howler), off until asked for. No effects on clicks or paper.
+- Sound (Howler) is off, and not downloaded, until asked for. Then the room hums and
+  whatever is handled is heard: paper, seals, the switch, a failing bulb, a stamp through the
+  board, and air rising or falling with the camera. Quiet, close and dry; no two takes alike
+  (`sfx()` in `ambience.js`, sheet in `effects.json`). Nothing plays that nobody caused or could see.
+  Thread is silent. The whole mix sits at 10% (`MASTER`).
 - Sheets with one pin swing when moved (Rapier). The opening shot lives in
   `src/motion/intro-shot.json` (Theatre.js; edit with `?studio`). Documents scroll with Lenis.
 - Focus is pulled only when things in shot are at different distances. The board stays sharp.
 - Paper lies on the cork (under 5mm of lift), pins are pushed in, shadows stay tight.
 - Nothing glows by itself. With the lamp off, thread, plastic and metal go dark too.
-- Thread is taut: it catches on the cursor, stretches, slips and rings (`strings.js`).
+- Thread is taut: it catches on the cursor, stretches, slips and settles (`strings.js`).
 - The next room is lit a dim red from out of sight: no bulb, no flare. Blood there is near
   black so it still reads. The figure hangs by the ankles, in a Santa hat for the season.
 - New materials must go through `stage.compile()`; one-by-one compiling cost 6 seconds.
@@ -127,15 +133,26 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - The box on the conduit switches the lamp (also L, and in the index). Its neon lights
   when the lamp is off. The door is ajar until somebody looks, so its face is seen first.
 - Phones look around by moving (`src/ui/gyro.js`): fully at the board, barely over a
-  document. It starts with the tap that enters the site, and the index turns it off.
+  document. `Explore the room` starts and stops it; it never starts by itself. A trembling
+  hand moves nothing: readings are smoothed, and under a degree is ignored.
+- A case being looked at is ringed in red grease pencil, drawn in one stroke (`pencil.js`). Only
+  cases, one at a time; on touch, the one that is open.
+- The view stops where the board does. Pushing past the frame gives a little and glides back.
 - Everything works with mouse, touch, keyboard and controller. A new action needs all.
-- Nothing shows until everything is loaded: a photograph develops in the meantime, and
-  its strips of tape peel off as the work gets done (`src/ui/loader.js`). The last one holds until the
-  room is ready; then the print drops, the dark lifts and the form slides in, as one movement.
+- The splash form is there from the first moment and is its own loader: a thumb print is
+  rolled across it as the work gets done (`src/ui/loader.js`). When the room is ready the form is
+  stamped and slides to its corner while the dark lifts. One sheet, one movement, no second screen.
 - Now and then the switch shorts: sparks, the lamp sags twice, then trips. A note above
   the night vision button points down at it. That drawn arrow is the only one on the
-  site, and the only page control that moves. Never more than two dips in a second.
+  site, and the only page control that moves. In night vision the tripped switch is drawn as
+  its own glowing box edges until the lamp is back. Mending it puts the camera away too; narrow screens are taken to it, and home again after.
 - Paper is a standard material, not a physical one: it fills the screen, and costs less.
+- No dots, no weave: shadows and relief go through `src/core/shaders.js`, which replaces two
+  three.js shortcuts that dither. Film grain stays at .03, only to stop banding.
+- The room opens on thumbnails packed in one file, `src/baked/first.webp`, and swaps in the real
+  pictures once it is on show (`sharpen()`). `/?bake` makes it again; do so when covers or projects change.
+- Phones get the script first and pictures second (`headStart()` in `vite.config.js`). Shipped
+  covers have a smaller copy in `public/assets/covers/lite`; replace both together.
 - Surfaces that never change ship as files in `src/baked`, listed in `src/core/art.js`. After changing
   one, run `npm run dev` and open `/?bake`. Papers with names on are drawn in workers.
 - Weak graphics, small screens and phones get the lighter board (`LITE`): smaller files, no motion
@@ -168,3 +185,6 @@ These are the marks of a generated page.
 - Form layouts and coloured copies: [thesis on British police case files](https://oro.open.ac.uk/76139/19/A%20Sutton-Vane-thesis%2076139VOR.pdf)
 - What reads as generated: [Carlo D'Agnolo](https://carlodagnolo.com/resources/posts/ai-design-tells/),
   [Kesai](https://kesai.dev/design/tells), [Ulric](https://ulric.studio/insights/designing-without-slop)
+- Sound effects: recordings by [Kenney](https://kenney.nl) (RPG Audio, Impact Sounds; CC0) and, from
+  Wikimedia Commons, "Book paper pages assorted", "Food wrapper crumpling" and "Clickick switch"
+  (public domain). Air, sparks, mains buzz and thread are synthesised.

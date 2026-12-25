@@ -22,7 +22,7 @@ export function buildEvidence({ hang }, { projects }, stage) {
   const cases = projects.map((p, i) => {
     const [x, y, w, rot] = spotFor(i);
     const print = baked(`case${i}`);
-    const h = (w * print.height) / print.width;
+    const h = w * (print.ratio || print.height / print.width);
     const code = `DS-${p.number}`;
     return hang(print, {
       x, y, w, h, rot, id: `work/${i + 1}`, label: p.title, code, mono: true, pin: i % 3 === 1 ? 2 : 0, clip: i % 5 === 2,
@@ -76,7 +76,7 @@ export function buildEvidence({ hang }, { projects }, stage) {
   const prints = new THREE.Group();
   const stack = fan.map(([dx, dy, rot], i) => {
     const m = new THREE.Mesh(paperGeo(1.12, 1.35, 0.002), printMaterial(new THREE.MeshStandardMaterial({
-      map: toTexture(baked(`photo${i + 1}`)), roughness: 0.62, alphaTest: 0.5, side: THREE.DoubleSide, bumpMap: paperRelief(1.12, 1.35), bumpScale: 1.5
+      map: toTexture(baked(`photo${i + 1}`)), roughness: 0.62, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, bumpMap: paperRelief(1.12, 1.35), bumpScale: 1.5
     })));
     m.castShadow = m.receiveShadow = true;
     m.position.set(dx, dy, inBag(i));

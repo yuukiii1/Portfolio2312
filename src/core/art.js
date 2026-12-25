@@ -27,7 +27,7 @@ export const BOARD_ART = {
 export const PAGE_ART = { paperShade: ['paperShade'] };
 // Only seen by somebody who stays, so only fetched for somebody who has
 export const AWAY_ART = {
-  tiles: ['tiles'], shroud: ['shroud'], doorFace: ['doorFace'], wiredGlass: ['wiredGlass'], hemp: ['hemp'], fur: ['fur'],
+  tiles: ['tiles'], doorFace: ['doorFace'], wiredGlass: ['wiredGlass'], hemp: ['hemp'], fur: ['fur'],
   steel: ['metal', '#85857f', '#5b3a22'], brass: ['metal', '#8f6d31', '#3d4a35'],
   bloodWall: ['blood', 1400, 1100], bloodSide: ['blood', 1100, 1000, { hands: 4, runs: 34 }],
   bloodFloor: ['blood', 900, 900, { smear: false, hands: 0, runs: 0, spatter: 260, pool: true }],
@@ -40,16 +40,20 @@ export function spotFor(i) {
   return SPOTS[i] || [at(0.618) * 7, at(0.755) * 4, 1.5, at(0.317) * 0.1];
 }
 
+// Phones print the shipped covers from a smaller copy; the case report itself
+// still opens the full one
+const cover = (src) => pic(LITE ? src.replace(/^assets\/covers\/(\d+\.webp)$/, 'assets/covers/lite/$1') : src);
+
 // What the admin page can change: drawn in the visitor's browser
 export function sheetArt({ settings, projects }) {
   const count = projects.length;
   const jobs = projects.map((p) => p.description).join(' ');
   return {
     newsLocal: ['newspaper', 'The Rajasthan Night', 'LAPSE!T V2 now on sale', jobs, PLUGIN],
-    newsCity: ['newspaper', 'Delhi Evening', 'Designer leaves trail of posters', jobs, pic((projects[4] || projects[0]).image)],
+    newsCity: ['newspaper', 'Delhi Evening', 'Designer leaves trail of posters', jobs, cover((projects[4] || projects[0]).image)],
     fileCover: ['folderCover', settings, count], fileLabel: ['folderLabel', settings],
     fileInside: ['folderInside', settings, portrait(1)], fileIndex: ['folderIndex', count],
     idCard: ['idCard', settings, portrait(1)], receipt: ['receipt', settings],
-    ...Object.fromEntries(projects.map((p, i) => [`case${i}`, ['casePrint', pic(p.image), spotFor(i)[2], p.title, `DS-${p.number}`, LITE ? 260 : 400]]))
+    ...Object.fromEntries(projects.map((p, i) => [`case${i}`, ['casePrint', cover(p.image), spotFor(i)[2], p.title, `DS-${p.number}`, LITE ? 260 : 400]]))
   };
 }

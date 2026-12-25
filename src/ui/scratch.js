@@ -1,3 +1,5 @@
+import { sfx } from './ambience.js';
+
 // Marker over sensitive details. Sweep to scratch it off, or click to toggle.
 export function initScratch(btn) {
   const canvas = document.createElement('canvas');
@@ -23,6 +25,7 @@ export function initScratch(btn) {
     return gone / (data.length / 64) > 0.5;
   }
   canvas.addEventListener('pointermove', (e) => {
+    sfx('scratch', { volume: 0.6, spread: 0.2, gap: 90 });
     const p = [e.offsetX, e.offsetY];
     x.globalCompositeOperation = 'destination-out';
     x.lineCap = 'round';

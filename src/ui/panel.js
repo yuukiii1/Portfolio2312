@@ -1,3 +1,4 @@
+import { sfx } from './ambience.js';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { REDUCED, dur } from '../config.js';
@@ -127,6 +128,8 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     },
     show(view) {
       const wasOpen = current !== null;
+      if (wasOpen) sfx('page', { volume: 0.75 });
+      else sfx('sheetIn', { volume: 0.7, after: 250 });
       current = view;
       const [kind, n] = view.split('/');
       const name = n ? 'case' : kind;
@@ -147,6 +150,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     hide() {
       if (current === null) return;
       current = null;
+      sfx('sheetOut', { volume: 0.7 });
       const wide = innerWidth > 900 && innerWidth > innerHeight;
       gsap.to(panel, { [wide ? 'xPercent' : 'yPercent']: 112, duration: dur(0.6), ease: 'power3.in', overwrite: true, onComplete: () => { panel.hidden = true; } });
     }

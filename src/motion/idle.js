@@ -1,7 +1,7 @@
 import gsap from 'gsap';
 import { REDUCED } from '../config.js';
 
-const WAIT = 18;
+const WAIT = 45;
 const EVENTS = ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'scroll', 'keydown', 'touchstart', 'touchmove', 'padinput'];
 
 // The only idle timer on the site. Three states: at the board, looking into the
@@ -28,13 +28,18 @@ export function createIdleManager(world, isFree, onLook) {
     .to(look, { turn: 1, duration: 6.4, ease: 'sine.inOut' }, 0.5)
     .to(light.lamp, { x: -15, y: 3, level: 0.42, fill: 0.2, duration: 5, ease: 'sine.inOut', overwrite: true }, 0.8)
     .to(nextRoom, { power: 1, duration: 2.6, ease: 'sine.in' }, 2.2)
-    .to(nextRoom, { door: 0.92, duration: 5, ease: 'sine.inOut' }, 6.4);
+    .to(nextRoom, { door: 0.92, duration: 5, ease: 'sine.inOut' }, 6.4)
+    // Every third look, once there is a clear view: the rope gives
+    .call(() => { if (seen === 2) nextRoom.slip(); }, null, 11.2)
+    .call(() => { if (seen === 2) nextRoom.drop(); }, null, 12.6)
+    // Eyes follow it to the floor, a beat late
+    .to(look, { dip: () => (seen === 2 ? 0.15 : 0), duration: 0.9, ease: 'power2.out' }, 12.85);
 
   // Caught looking: a beat of stillness, then quickly back to work.
   const returnToBoard = () => {
     const d = 0.7 + look.turn * 1.5;
     return gsap.timeline({ onUpdate: () => stage.pulse(), onComplete: () => { state = 'board'; } })
-      .to(look, { turn: 0, duration: d, ease: 'power2.inOut' }, 0.2)
+      .to(look, { turn: 0, dip: 0, duration: d, ease: 'power2.inOut' }, 0.2)
       .add(() => world.relight(d * 0.8), 0.25)
       .to(nextRoom, { power: 0, door: 0.07, duration: d * 0.7 }, 0.2)
       .to(look, { breath: 1, duration: 1.6, ease: 'sine.inOut' }, d);

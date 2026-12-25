@@ -1,4 +1,8 @@
+import { buildSkeleton } from './skeleton.js';
 import * as THREE from 'three';
+import gsap from 'gsap';
+import { sfx } from '../ui/ambience.js';
+import { makeCollapse } from './collapse.js';
 import { fuse } from './fuse.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { toTexture } from '../core/assets.js';
@@ -131,10 +135,11 @@ export async function buildNextRoom(scene, api, pause) {
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * path.getLength() / 0.13);
     return add(tube, hempen, 0, 0, 0, parent);
   };
-  cord([[0, 0.1, 0], [0.004, -0.4, 0], [-0.004, -0.8, 0], [0, -1.18, 0]], 0.034, pivot);
+  const rope = new THREE.Group();
+  pivot.add(rope);
+  cord([[0, 0.1, 0], [0.004, -0.4, 0], [-0.004, -0.8, 0], [0, -1.18, 0]], 0.034, rope);
   // Seven turns above the loop, and the loop drawn tight round the ankles
   const knot = new THREE.Group();
-  pivot.add(knot);
   const wound = [];
   for (let n = 0; n <= 7 * 10; n++) {
     const a = (n / 10) * Math.PI * 2;
@@ -145,7 +150,7 @@ export async function buildNextRoom(scene, api, pause) {
   cord([[0, -1.53, 0.03], [0.08, -1.62, 0.07], [0.12, -1.72, 0], [0.075, -1.755, -0.095], [0, -1.765, -0.12], [-0.075, -1.755, -0.095], [-0.12, -1.72, 0], [-0.08, -1.62, 0.07]], 0.03, knot, true);
   // What is left when it has given way
   const frayed = new THREE.Group();
-  pivot.add(frayed);
+  rope.add(frayed);
   for (let n = 0; n < 11; n++) {
     const a = n * 2.4;
     const out = 0.03 + (n % 4) * 0.018;
@@ -157,63 +162,12 @@ export async function buildNextRoom(scene, api, pause) {
 
   await pause();
 
-  // Wrapped in a sheet, feet up. [distance down, half width, half depth]
+  // A skeleton, feet up, tied at the ankles
   const LEN = 3.35;
-  const ribs = [
-    [0, 0.12, 0.11], [0.035, 0.065, 0.065], [0.08, 0.17, 0.21], [0.14, 0.14, 0.15], [0.24, 0.2, 0.19], [0.33, 0.21, 0.19],
-    [0.45, 0.31, 0.25], [0.55, 0.37, 0.29], [0.64, 0.31, 0.25], [0.76, 0.41, 0.3], [0.83, 0.45, 0.27], [0.885, 0.2, 0.19],
-    [0.93, 0.225, 0.25], [0.975, 0.18, 0.2], [1, 0.02, 0.02]
-  ];
-  const at = (t) => {
-    const i = Math.max(1, ribs.findIndex(([d]) => d >= t));
-    const [a, b] = [ribs[i - 1], ribs[i]];
-    const k = THREE.MathUtils.smoothstep(t, a[0], b[0]);
-    return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
-  };
-  const body = new THREE.PlaneGeometry(1, 1, ...(LITE ? [48, 120] : [90, 240]));
-  const p = body.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const a = p.getX(i) * Math.PI * 2; // seam at the back
-    const t = 0.5 - p.getY(i);
-    const [rx, rz] = at(t);
-    // The sheet is wound round and round, so each turn overlaps the last
-    const turn = t * 11 + a / (Math.PI * 2) + 0.12 * Math.sin(a * 3 + t * 14);
-    const wound = 0.055 * (turn - Math.floor(turn)) ** 3;
-    const fold = 1 + wound + 0.05 * Math.sin(a * 7 + Math.sin(t * 9) * 2.4) + 0.035 * Math.sin(a * 13 - t * 24) + 0.03 * Math.sin(t * 58 + Math.sin(a * 2) * 3);
-    p.setXYZ(i, Math.sin(a) * rx * fold, -t * LEN, Math.cos(a) * rz * fold);
-  }
-  body.computeVertexNormals();
-  const [linen, weave] = baked('shroud');
-  add(body, new THREE.MeshStandardMaterial({ map: toTexture(linen), color: '#8e9599', bumpMap: toTexture(weave, false), bumpScale: 2, roughness: 0.95, side: THREE.DoubleSide }), 0, 0, 0, figure);
-
-  const rope = new THREE.MeshStandardMaterial({ color: '#6d5a3c', roughness: 1 });
-  for (const t of [0.035, 0.05, 0.3, 0.315, 0.62, 0.635, 0.885]) {
-    const [rx, rz] = at(t);
-    const r = add(new THREE.TorusGeometry(1, 0.05, 8, 60).rotateX(Math.PI / 2), rope, 0, -t * LEN, 0, figure);
-    r.scale.set(rx * 1.1, 0.45, rz * 1.1);
-    r.rotation.z = 0.05 * Math.sin(t * 90);
-  }
-
-  await pause();
-
-  // Arms have slipped out and hang past the head
-  const skin = new THREE.MeshStandardMaterial({ color: '#6c6b60', roughness: 0.7 });
-  for (const s of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(s * 0.36, -0.82 * LEN, 0.05);
-    arm.rotation.z = s * 0.05;
-    figure.add(arm);
-    add(new THREE.LatheGeometry(new THREE.SplineCurve([[0.02, 0.1], [0.095, 0], [0.085, -0.3], [0.066, -0.55], [0.075, -0.68], [0.05, -0.98], [0.046, -1.08], [0, -1.14]].reverse().map((q) => new THREE.Vector2(...q))).getPoints(40), 24), skin, 0, 0, 0, arm);
-    const palm = add(new THREE.SphereGeometry(0.082, 20, 14), skin, 0, -1.11, 0, arm);
-    palm.scale.set(0.95, 1.25, 0.42);
-    for (let f = 0; f < 4; f++) {
-      const len = [0.12, 0.15, 0.14, 0.1][f];
-      const finger = add(new THREE.CapsuleGeometry(0.014, len, 5, 10), skin, -0.05 + f * 0.033, -1.175 - len / 2, 0.012, arm);
-      finger.rotation.set(-0.16 - f * 0.05, 0, (f - 1.5) * 0.06);
-    }
-    const thumb = add(new THREE.CapsuleGeometry(0.016, 0.09, 5, 10), skin, -s * 0.072, -1.15, 0.03, arm);
-    thumb.rotation.z = -s * 0.5;
-  }
+  const parts = await buildSkeleton(add, figure, pause);
+  // The knot goes wherever the ankles go
+  parts.shinL.add(knot);
+  knot.position.y = 1.62;
 
   await pause();
 
@@ -222,9 +176,10 @@ export async function buildNextRoom(scene, api, pause) {
   const [fur, tufts] = baked('fur');
   const wool = new THREE.MeshStandardMaterial({ map: toTexture(fur), bumpMap: toTexture(tufts, false), bumpScale: 6, roughness: 1 });
   const hat = new THREE.Group();
-  hat.position.set(0, -0.945 * LEN, 0.02);
-  hat.rotation.z = 0.07;
-  figure.add(hat);
+  hat.position.set(0.012, -0.963 * LEN, 0);
+  hat.rotation.set(0.12, 0, 0.07);
+  hat.scale.setScalar(0.9);
+  parts.head.add(hat);
   const cone = new THREE.LatheGeometry(new THREE.SplineCurve([[0.012, -0.82], [0.05, -0.7], [0.1, -0.48], [0.17, -0.26], [0.225, -0.1], [0.235, 0.03]].map((q) => new THREE.Vector2(...q))).getPoints(40), 48);
   const c = cone.attributes.position;
   for (let i = 0; i < c.count; i++) {
@@ -275,7 +230,7 @@ export async function buildNextRoom(scene, api, pause) {
   shaft.shadow.normalBias = 0.04;
   shaft.shadow.autoUpdate = false;
   pivot.traverse((o) => { o.castShadow = true; });
-  for (const part of [hinge, knot, frayed, figure]) {
+  for (const part of [hinge, frayed, ...Object.values(parts)]) {
     await pause();
     fuse(part);
   }
@@ -284,8 +239,11 @@ export async function buildNextRoom(scene, api, pause) {
   light.visible = shaft.visible = room.visible = false;
   scene.add(room, hinge, light, shaft, shaft.target);
 
-  const flicker = makeFlicker(0.8, 3.2);
-  let swinging = false;
+  const flicker = makeFlicker(1, 1.8);
+  const fall = makeCollapse(parts, (floor - ceiling) / 2.75 + 1.62);
+  let last = 0;
+  let gone = 0; // when the rope gave
+  let struck = 0;
   frayed.visible = false;
   // It is not quite the same room each time you look
   let visits = 0;
@@ -294,20 +252,41 @@ export async function buildNextRoom(scene, api, pause) {
     lights: [light, shaft],
     arrive() {
       const kind = visits++ % 3;
-      figure.visible = knot.visible = kind !== 2;
-      frayed.visible = kind === 2;
+      fall.reset();
+      gone = 0;
+      frayed.visible = false;
+      figure.position.y = -1.62;
       // Second look: it has come closer to the door and turned round
       pivot.position.set(...(kind === 1 ? [-17.2, ceiling, 5.7] : [-25, ceiling, 0.9]));
       figure.rotation.y = kind === 1 ? Math.PI : 0;
-      swinging = kind === 2;
       light.shadow.needsUpdate = true;
       return kind;
     },
+    // The rope slips a turn, holds for a breath, then parts
+    slip() {
+      sfx('creak', { volume: 0.8, rate: 1.25 });
+      gsap.to(figure.position, { y: -1.68, duration: 0.09, ease: 'power3.in' });
+    },
+    drop() {
+      sfx('snap');
+      frayed.visible = true;
+      gone = last;
+      struck = 0;
+      fall.drop();
+    },
     tick(t, seen) {
+      const dt = Math.min(0.05, t - last);
+      last = t;
+      const hit = fall.tick(dt);
+      if (hit !== null) light.shadow.needsUpdate = true;
+      if (hit > 2.5 && t - struck > 0.16) {
+        sfx('bones', { volume: Math.min(1, hit / 7), spread: 0.12, gap: 120 });
+        struck = t;
+      }
       room.visible = light.visible = shaft.visible = seen;
       hinge.rotation.y = api.door;
-      // Third look: only the rope, still moving
-      pivot.rotation.z = swinging ? Math.sin(t * 1.1) * 0.11 : 0;
+      // With the weight off it, what is left of the rope kicks and swings
+      rope.rotation.z = gone ? Math.sin((t - gone) * 2.6) * 0.2 * Math.exp((gone - t) * 0.16) : 0;
       const k = seen ? api.power * (REDUCED ? 1 : flicker(t)) : 0;
       light.intensity = 17 * k;
       shaft.intensity = 22 * k;

@@ -4,18 +4,20 @@ import * as T from './textures.js';
 import { createStage } from '../core/stage.js';
 import { createRig } from '../core/camera.js';
 import { toTexture } from '../core/assets.js';
-import { baked, loadAway } from '../core/bake.js';
+import { baked, loadAway, nextSwap, roomIsUp } from '../core/bake.js';
 import { buildRoom } from './room.js';
 import { buildLighting } from './lighting.js';
 import { createHanger, sheetMaterial } from './paper.js';
 import { buildEvidence } from './evidence.js';
 import { buildStrings } from './strings.js';
 import { buildFolder } from './folder.js';
+import { createPencil } from './pencil.js';
 import { makeSwitch } from './switch.js';
 import { setGlow } from './glow.js';
 import { createInspector, heldLights } from './inspect.js';
 import { makeEnv } from '../core/env.js';
-import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, LITE, REDUCED, dur } from '../config.js';
+import { sfx } from '../ui/ambience.js';
+import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, LITE, REDUCED, TOUCH, dur } from '../config.js';
 
 // What can be made before any picture or texture has arrived
 export function openStage(canvas) {
@@ -29,20 +31,22 @@ export function openStage(canvas) {
 // Assembles the room and exposes what the UI needs to drive it. `board` and
 // `sheets` are the pictures on their way: fixed ones, and ones with names on.
 export async function createWorld({ rig, stage }, data, { board, sheets }, onProgress) {
-  // Let the page draw a frame between the heavy steps
+  // Let the page answer a tap between the heavy steps. The loader needs no
+  // frames from here: it moves by itself
   let steps = 0;
   const breathe = () => {
     onProgress(++steps / 5);
-    return new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
+    return new Promise((done) => { setTimeout(done); });
   };
   const { scene, view } = stage;
 
-  await board;
+  await board.open;
   const env = baked('env') ? makeEnv() : null;
   const cork = buildRoom(scene);
   await breathe();
   const light = buildLighting(stage);
   const wall = makeSwitch(scene);
+  const pencil = createPencil(scene);
   const held = heldLights(scene);
   // Reflections for metal, enamel and plastic only; paper stays dull
   const polished = new Set();
@@ -61,7 +65,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   const early = stage.compile();
   scene.remove(samples);
   await breathe();
-  await sheets;
+  await sheets.open;
   const hanger = createHanger(scene);
   const evidence = buildEvidence(hanger, data, stage);
   await breathe();
@@ -155,6 +159,11 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   }
 
   function focus(id, inset, d) {
+    // The camera's own move, heard as air: rising on the way in, falling on the way out
+    if (id !== current) {
+      if (id === 'home') sfx('riseOut', { volume: 0.75, spread: 0.03 });
+      else sfx('riseIn', current === 'home' ? { volume: 0.85, spread: 0.03 } : { volume: 0.4, rate: 1.15 });
+    }
     folder.set(id === 'file');
     current = id;
     recolour();
@@ -184,6 +193,8 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   let hovered = null;
   function recolour() {
     for (const it of evidence.cases) {
+      // Fingers cannot hover, so there the opened case is ringed instead
+      pencil.mark(it, it === hovered || it.id === pointed || (TOUCH && it.id === current));
       const on = it === hovered || it.id === current || it.id === pointed ? 1 : 0;
       if (it.lit === on) continue;
       it.lit = on;
@@ -234,6 +245,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     if (hovered) lift(hovered, false);
     hovered = item;
     if (item) {
+      sfx('rustle', { volume: 0.4, spread: 0.12, gap: 140 });
       lift(item, true);
       if (item.group) paper?.nudge(item, item.group.position.x < 0 ? 0.32 : -0.32);
     }
@@ -253,6 +265,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     m.position.set(at.x, at.y, 0.018);
     m.rotation.z = Math.random() * 0.4 - 0.2;
     scene.add(m);
+    sfx('stamp', { volume: 0.95, spread: 0.07 });
     gsap.from(m.scale, { x: 1.5, y: 1.5, duration: dur(0.18), ease: 'power4.in' });
     stamps.push(m);
     if (stamps.length > 14) {
@@ -267,7 +280,13 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
 
   // The camcorder: the picture turns at once, the lettering burns in after it
   const glow = { v: 0 };
+  let tripped = false; // the switch has shorted and nobody has turned it back on
+  let watching = false;
   function night(on) {
+    watching = on;
+    sfx(on ? 'camOn' : 'camOff', { volume: 0.8 });
+    wall.mark(on && tripped);
+    if (on && tripped) guide(true);
     gsap.to(stage.lens, { night: on ? 1 : 0, duration: dur(0.25), overwrite: true });
     gsap.to(glow, { v: on ? 1 : 0, duration: dur(on ? 1.4 : 0.2), overwrite: true, onUpdate: () => setGlow(glow.v), onComplete: () => setGlow(glow.v) });
   }
@@ -276,7 +295,20 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     light.brownout();
     return wall.short().then(() => new Promise((done) => { setTimeout(done, 120); }));
   }
-  function power(on) {
+  // A narrow screen cannot see the switch from the file, so go to it, and come
+  // back when the light does. A hand on the board always takes over.
+  let guided = null;
+  function guide(on) {
+    guided?.kill();
+    guided = null;
+    if (rig.isWide() || current !== 'home') return;
+    if (on) guided = gsap.delayedCall(1.3, () => current === 'home' && rig.to({ ...rig.home(), x: 8.8, y: -1 }, 1.6));
+    else guided = gsap.delayedCall(0.7, () => current === 'home' && rig.to(rig.home(), 1.4));
+  }
+  function power(on, short = false) {
+    if (on && tripped && watching) guide(false);
+    tripped = !on && short;
+    wall.mark(watching && tripped);
     wall.set(on);
     light.power(on);
   }
@@ -291,13 +323,18 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     inspector.warm(true);
     wall.warm(true);
     setGlow(0, true);
-    await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
+    await new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
     inspector.warm(false);
     wall.warm(false);
     setGlow(0);
   }
 
   return {
+    // The real pictures, once the room is on show
+    sharpen() {
+      roomIsUp();
+      return stage.sharpen(nextSwap, Promise.all([board.full, sheets.full]));
+    },
     night, power, warm, shortCircuit, wakePaper, buildAway,
     // After the empty rope, the handprint on the board is not ink any more
     stainHand: () => { if (!evidence.handprint.red) {
