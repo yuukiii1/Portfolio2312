@@ -67,14 +67,18 @@ function headStart() {
         // Everybody opens on these two
         const opening = files.filter((f) => f.originalFileNames?.some((n) => /src\/baked\/(first|lite\/env)\.webp$/.test(normalizePath(n)))).map((f) => `/${f.fileName}`);
         if (opening.length !== 2) this.error('Thumbnails or reflections missing; open /?bake');
+        // Every script the page opens with, however the bundler has split them
+        const scripts = [...html.matchAll(/(?:src|href)="(\/build\/[^"]+\.js)"/g)].map((m) => m[1]);
         // First the script, then the pictures: on a phone line they would starve it
         const ask = `
     window.early = {};
     for (const f of ${JSON.stringify(opening)}) early[f] = fetch(f, { priority: 'high' }).catch(() => null);
     if (matchMedia('(pointer: coarse)').matches) {
       early.hands = !window.OffscreenCanvas ? [] : Array.from({ length: Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) }, () => new Worker('/${worker}', { type: 'module' }));
+      const scripts = new Set(${JSON.stringify(scripts)});
       new PerformanceObserver((list, seen) => {
-        if (early.late || !list.getEntries().some((e) => /build\\/index-.+js$/.test(e.name))) return;
+        for (const e of list.getEntries()) scripts.delete(new URL(e.name).pathname);
+        if (early.late || scripts.size) return;
         seen.disconnect();
         Promise.all(${JSON.stringify(opening)}.map((f) => early[f])).then(() => {
           if (early.late) return;

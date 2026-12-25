@@ -11,6 +11,15 @@
   <link rel="preload" href="/fonts/Merchant_Copy.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Merchant_Copy_Doublesize.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Merchant_Copy_Wide.woff2" as="font" type="font/woff2" crossorigin />
+  <script>
+    // A tap on the form counts even if the site's own script is still on its way
+    addEventListener('click', (e) => {
+      const b = window.wish ? null : e.target.closest?.('#enter, #skip');
+      if (!b) return;
+      window.wish = b.id;
+      document.querySelector('#enter').textContent = 'Opening the room';
+    });
+  </script>
   <script>window.siteData = %PROD% && fetch('/api/portfolio').then((r) => (r.ok ? r.json() : null)).catch(() => null);</script>
   <!-- Inline so the loader is styled before anything else has arrived -->
   <style>
@@ -45,7 +54,7 @@
           <div class="full"><dt>Right thumb</dt><dd id="load-text" role="status" aria-live="off">Rolling 0%</dd></div>
         </dl>
       </div>
-      <button id="enter" class="btn btn-main" type="button" disabled>Explore this file</button>
+      <button id="enter" class="btn btn-main" type="button">Explore this file</button>
       <div class="gate-row">
         <button id="skip" class="btn" type="button">Skip intro</button>
       </div>

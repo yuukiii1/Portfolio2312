@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { fuse } from './fuse.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
-import { BOARD, DOOR, ROOM } from '../config.js';
+import { BOARD, DOOR, ROOM, WARMED } from '../config.js';
+import { matte } from './material.js';
 
 // The investigator's office. One board unit is about 15cm, so the camera looks
 // from standing eye height and the door is a real door.
@@ -27,7 +28,7 @@ export function buildRoom(scene) {
       t.offset.y = oy;
       return t;
     });
-    return new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 5, roughness: 0.9, color: '#a39d92', side: THREE.DoubleSide });
+    return matte({ map, bumpMap, bumpScale: 5, roughness: 0.9, color: '#8fa0a8', side: THREE.DoubleSide });
   };
   const wide = right - left;
   add(new THREE.PlaneGeometry(wide, high), brick(wide / 22, 1), (left + right) / 2, (floor + ceiling) / 2, -0.32);
@@ -43,20 +44,21 @@ export function buildRoom(scene) {
   const boards = toTexture(baked('planks'));
   boards.wrapS = boards.wrapT = THREE.RepeatWrapping;
   boards.repeat.set(4, 4);
-  add(new THREE.PlaneGeometry(wide, back), new THREE.MeshStandardMaterial({ map: boards, bumpMap: boards, bumpScale: 2, roughness: 0.6, color: '#8d8479' }), (left + right) / 2, floor, back / 2).rotation.x = -Math.PI / 2;
-  const plaster = new THREE.MeshStandardMaterial({ color: '#4b463c', roughness: 1 });
+  add(new THREE.PlaneGeometry(wide, back), matte({ map: boards, bumpMap: boards, bumpScale: 2, roughness: 0.6, color: '#8d8479' }), (left + right) / 2, floor, back / 2).rotation.x = -Math.PI / 2;
+  const plaster = matte({ color: '#4b463c', roughness: 1 });
   add(new THREE.PlaneGeometry(wide, back), plaster, (left + right) / 2, ceiling, back / 2).rotation.x = Math.PI / 2;
 
   /* evidence board */
+  const warmed = new THREE.Color().setRGB(...WARMED);
   const [cork, pits] = baked('cork').map((c, i) => toTexture(c, i === 0));
   const board = new THREE.Mesh(
     new THREE.PlaneGeometry(BOARD.w, BOARD.h),
-    new THREE.MeshStandardMaterial({ map: cork, bumpMap: pits, bumpScale: 3.6, roughness: 1 })
+    matte({ map: cork, bumpMap: pits, bumpScale: 3.6, roughness: 1, color: warmed })
   );
   board.receiveShadow = true;
   scene.add(board);
   const grain = toTexture(baked('wood'));
-  const timber = new THREE.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 3, roughness: 0.55 });
+  const timber = matte({ map: grain, bumpMap: grain, bumpScale: 3, roughness: 0.55, color: warmed });
   const F = 0.34;
   for (const [w, x, y, r] of [
     [BOARD.w + F * 2, 0, BOARD.h / 2 + F / 2, 0], [BOARD.w + F * 2, 0, -BOARD.h / 2 - F / 2, 0],
@@ -65,7 +67,7 @@ export function buildRoom(scene) {
   for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(wide, 0.7, 0.7), timber, (left + right) / 2, ceiling - 0.35, 5 + i * 6);
 
   /* door frame and skirting */
-  const gloss = new THREE.MeshStandardMaterial({ color: '#33423a', roughness: 0.42 });
+  const gloss = matte({ color: '#33423a', roughness: 0.42 });
   const doorH = DOOR.top - floor;
   for (const z of [DOOR.z0 - 0.2, DOOR.z1 + 0.2]) add(new THREE.BoxGeometry(1, doorH + 0.4, 0.42), gloss, left - 0.4, floor + doorH / 2 + 0.2, z);
   add(new THREE.BoxGeometry(1, 0.42, DOOR.z1 - DOOR.z0 + 0.8), gloss, left - 0.4, DOOR.top + 0.2, (DOOR.z0 + DOOR.z1) / 2);

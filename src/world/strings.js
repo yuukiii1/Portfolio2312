@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makePin } from './paper.js';
 import { HUB, REDUCED, THREADS } from '../config.js';
+import { matte } from './material.js';
 
 const N = 26; // segments along a thread
 const RING = 6;
@@ -19,7 +20,7 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
   hub.position.set(HUB[0], HUB[1], 0.02);
   scene.add(hub);
 
-  const mat = new THREE.MeshStandardMaterial({ color: '#a3201a', roughness: 0.8 });
+  const mat = matte({ color: '#a3201a', roughness: 0.8 });
   const end = (item) => item
     ? new THREE.Vector3(item.pinX, item.h / 2 - 0.1, 0.12).applyEuler(item.group.rotation).add(item.group.position)
     : new THREE.Vector3(...HUB);

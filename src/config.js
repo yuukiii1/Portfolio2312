@@ -41,7 +41,13 @@ export const LOOK_LEFT = 0.97;
 // The lamp: filament position, then what it looks at, how bright, and how much
 // light the room bounces back
 export const LAMP_AT = [0, 4.32, 3.5];
-export const HOME_LAMP = { x: 0, y: -0.5, level: 1, fill: 0.62 };
+export const HOME_LAMP = { x: 0, y: -0.5, level: 1, fill: 0.62, cool: 1 };
+// The lamp's light is cyan. Orange is never a second light: it is the bulb, and
+// things that are orange themselves (cork, timber, the manila file). Under a cyan
+// lamp those would turn olive, so WARMED gives them back the red it lacks.
+// `bounce` is what comes back off the walls and floor
+export const LIGHT = { cool: '#adf2fa', bounce: ['#5d8e98', '#3a2a20'] };
+export const WARMED = [1.75, 0.8, 0.42];
 
 export const dur = (s) => (REDUCED ? 0.01 : s);
 

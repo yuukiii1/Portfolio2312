@@ -5,7 +5,7 @@ import { makeLamp } from './lamp.js';
 import { baked } from '../core/bake.js';
 import { toTexture } from '../core/assets.js';
 import { sfx } from '../ui/ambience.js';
-import { HOME_LAMP, LAMP_AT, LAMP_THROW, LITE, REDUCED, dur } from '../config.js';
+import { HOME_LAMP, LAMP_AT, LAMP_THROW, LIGHT, LITE, REDUCED, dur } from '../config.js';
 
 const DECAY = 0.35; // enamel shades even out the falloff; bare bulbs would be 2
 const POWER = 11;
@@ -37,7 +37,7 @@ export function buildLighting(stage) {
   const rest = new THREE.Vector3(HOME_LAMP.x, HOME_LAMP.y, 0);
   const axis = rest.clone().sub(at).normalize();
 
-  const spot = new THREE.SpotLight('#ffe2b4', 0, 0, LAMP_THROW[0], 0.08, DECAY);
+  const spot = new THREE.SpotLight(LIGHT.cool, 0, 0, LAMP_THROW[0], 0.08, DECAY);
   spot.position.copy(at);
   spot.castShadow = true;
   spot.map = toTexture(baked('lampThrow'), false);
@@ -47,7 +47,7 @@ export function buildLighting(stage) {
   spot.shadow.bias = -0.0004;
   spot.shadow.normalBias = 0.02;
   spot.shadow.radius = 3;
-  const fill = new THREE.HemisphereLight('#938f88', '#2a1c12', 0);
+  const fill = new THREE.HemisphereLight(...LIGHT.bounce, 0);
   scene.add(spot, spot.target, fill);
 
   const head = makeLamp();
@@ -72,6 +72,7 @@ export function buildLighting(stage) {
   const gloss = [];
   const aim = new THREE.Vector3();
   const swing = new THREE.Quaternion();
+  const [cool, plain] = [new THREE.Color(LIGHT.cool), new THREE.Color('#fff3e4').multiplyScalar(0.8)];
   const strength = (x, y) => {
     const d = Math.hypot(x - at.x, y - at.y, at.z);
     return (at.z / d) * d ** -DECAY;
@@ -98,6 +99,7 @@ export function buildLighting(stage) {
     aim.copy(spot.target.position).sub(at).normalize();
     head.group.quaternion.copy(swing.setFromUnitVectors(axis, aim));
     spot.intensity = POWER * on;
+    spot.color.lerpColors(plain, cool, lamp.cool);
     fill.intensity = Math.max(lamp.fill * (0.28 + 0.72 * mains.v), stage.lens.night * (0.6 + 2.6 * (1 - mains.v))); // the camera sees more than we do
     head.set(Math.min(1.1, on));
     beamMat.uniforms.power.value = Math.min(1.1, on);

@@ -172,6 +172,22 @@ panel = createPanel(data, {
 });
 
 const gate = $('#gate');
+// The form can be used before the room is finished: the wish is remembered, and
+// granted once the room is up and its pictures have had a moment to arrive
+let roomReady;
+const room = new Promise((done) => { roomReady = done; });
+let asked = false;
+async function begin(cut) {
+  if (entered || asked) return;
+  asked = true;
+  $('#enter').textContent = 'Opening the room';
+  await room;
+  await Promise.race([sharp, new Promise((done) => { setTimeout(done, 1500); })]);
+  enter(cut);
+}
+$('#enter').addEventListener('click', () => begin(REDUCED));
+$('#skip').addEventListener('click', () => begin(true));
+if (window.wish) begin(window.wish === 'skip' || REDUCED); // tapped before this script had arrived
 let intro = null;
 let sharp = null; // settles when every thumbnail has been replaced
 try {
@@ -297,15 +313,5 @@ await loader.leave(() => {
   intro?.warmUp();
 });
 sharp = world?.sharpen();
-$('#enter').disabled = false;
-// Read the form in under a second on a slow line, and the pictures may still be
-// on their way: hold the lamp for them, but not for long
-async function begin(cut) {
-  if (entered || $('#enter').disabled) return;
-  $('#enter').disabled = $('#skip').disabled = true;
-  await Promise.race([sharp, new Promise((done) => { setTimeout(done, 2500); })]);
-  enter(cut);
-}
-$('#enter').addEventListener('click', () => begin(REDUCED));
-$('#skip').addEventListener('click', () => begin(true));
+roomReady();
 if (parse() !== 'home') enter(true); // the address changed while it was leaving

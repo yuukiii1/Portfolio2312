@@ -9,6 +9,7 @@ import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { makeFlicker } from './lighting.js';
 import { DOOR, LITE, REDUCED, ROOM } from '../config.js';
+import { matte, shiny } from './material.js';
 
 // Through the doorway on the left. Part of the same room and the same scene;
 // hidden until the camera turns, lit red by something out of sight. Put together
@@ -42,11 +43,11 @@ export async function buildNextRoom(scene, api, pause) {
   add(new THREE.PlaneGeometry(21, high), tiled(2.4, 2, '#7f766b'), left - 10.5, mid, -8);
   add(new THREE.PlaneGeometry(21, high), tiled(2.4, 2, '#7f766b'), left - 10.5, mid, 18).rotation.y = Math.PI;
   add(new THREE.PlaneGeometry(21, 26), tiled(3, 3.7, '#4f4d45'), left - 10.5, floor, 5).rotation.x = -Math.PI / 2;
-  add(new THREE.PlaneGeometry(21, 26), new THREE.MeshStandardMaterial({ color: '#2b2a25', roughness: 1 }), left - 10.5, ceiling, 5).rotation.x = Math.PI / 2;
+  add(new THREE.PlaneGeometry(21, 26), matte({ color: '#2b2a25', roughness: 1 }), left - 10.5, ceiling, 5).rotation.x = Math.PI / 2;
 
   /* what happened here */
   const stain = (canvas, w, h, x, y, z, ry, rx = 0) => {
-    const m = add(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({
+    const m = add(new THREE.PlaneGeometry(w, h), matte({
       map: toTexture(canvas), transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2
     }), x, y, z);
     m.rotation.set(rx, ry, 0);
@@ -62,7 +63,7 @@ export async function buildNextRoom(scene, api, pause) {
   const h = DOOR.top - floor;
   const hinge = new THREE.Group();
   hinge.position.set(left - 0.8, floor + h / 2, DOOR.z1);
-  const std = (o) => new THREE.MeshStandardMaterial(o);
+  const std = (o) => (o.metalness > 0.3 ? shiny : matte)(o);
   const gloss = std({ color: '#5b6455', roughness: 0.45 });
   // Fittings on the office side: `along` runs from the hinge to the lock
   const fit = (geo, mat, along, y, out = 0.16) => {
@@ -127,7 +128,7 @@ export async function buildNextRoom(scene, api, pause) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
   });
-  const hempen = new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 3, roughness: 1 });
+  const hempen = matte({ map, bumpMap, bumpScale: 3, roughness: 1 });
   const cord = (pts, r, parent, closed = false) => {
     const path = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)), closed);
     const tube = new THREE.TubeGeometry(path, Math.max(24, pts.length * 10), r, 12, closed);
@@ -172,9 +173,9 @@ export async function buildNextRoom(scene, api, pause) {
   await pause();
 
   /* Santa hat, pulled on; upside down it hangs straight */
-  const felt = new THREE.MeshStandardMaterial({ color: '#b3170f', roughness: 0.95 });
+  const felt = matte({ color: '#b3170f', roughness: 0.95 });
   const [fur, tufts] = baked('fur');
-  const wool = new THREE.MeshStandardMaterial({ map: toTexture(fur), bumpMap: toTexture(tufts, false), bumpScale: 6, roughness: 1 });
+  const wool = matte({ map: toTexture(fur), bumpMap: toTexture(tufts, false), bumpScale: 6, roughness: 1 });
   const hat = new THREE.Group();
   hat.position.set(0.012, -0.963 * LEN, 0);
   hat.rotation.set(0.12, 0, 0.07);

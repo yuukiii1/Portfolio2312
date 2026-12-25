@@ -120,11 +120,14 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   });
   if (location.search.includes('purchased=1')) $('#purchased').hidden = false;
 
+  // Beside the picture, or below it
+  const atSide = () => panel.offsetTop < innerHeight * 0.3 && panel.offsetLeft > innerWidth * 0.2;
+
   return {
     inset() {
-      return innerWidth > 900 && innerWidth > innerHeight
-        ? { right: panel.offsetWidth + 24 }
-        : { bottom: panel.offsetHeight };
+      // Where the stylesheet has put it, not where it has slid to so far
+      const zoom = panel.currentCSSZoom || 1;
+      return atSide() ? { right: innerWidth - panel.offsetLeft * zoom } : { bottom: innerHeight - panel.offsetTop * zoom };
     },
     show(view) {
       const wasOpen = current !== null;
@@ -141,7 +144,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
       panel.setAttribute('aria-labelledby', $('h2', doc).id);
       covers.forEach((fn) => fn());
       if (!wasOpen) {
-        const wide = innerWidth > 900 && innerWidth > innerHeight;
+        const wide = atSide();
         gsap.fromTo(panel, wide ? { xPercent: 112, yPercent: 0 } : { yPercent: 105, xPercent: 0 }, { xPercent: 0, yPercent: 0, duration: dur(0.95), delay: dur(0.25), ease: 'power3.out', overwrite: true });
       }
       rewind();
@@ -151,7 +154,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
       if (current === null) return;
       current = null;
       sfx('sheetOut', { volume: 0.7 });
-      const wide = innerWidth > 900 && innerWidth > innerHeight;
+      const wide = atSide();
       gsap.to(panel, { [wide ? 'xPercent' : 'yPercent']: 112, duration: dur(0.6), ease: 'power3.in', overwrite: true, onComplete: () => { panel.hidden = true; } });
     }
   };

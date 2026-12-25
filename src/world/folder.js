@@ -8,6 +8,7 @@ import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { paperRelief } from './surface.js';
 import { FILE, dur } from '../config.js';
+import { matte } from './material.js';
 
 const SHEET = { w: 2.68, h: 3.6 };
 const REST_TILT = -0.018;
@@ -15,9 +16,10 @@ const REST_TILT = -0.018;
 // The case file: back board, tab, contents sheet, and a hinged cover.
 export function buildFolder(stage) {
   const group = new THREE.Group();
-  const face = (c, side = THREE.FrontSide) => new THREE.MeshStandardMaterial({
-    map: toTexture(c), roughness: 0.85, alphaTest: 0.5, alphaToCoverage: true, side, bumpMap: paperRelief(2.8, 3.7), bumpScale: 3, shadowSide: THREE.DoubleSide
+  const face = (c, side = THREE.FrontSide, color = '#fff') => matte({
+    map: toTexture(c), color, roughness: 0.85, alphaTest: 0.5, alphaToCoverage: true, side, bumpMap: paperRelief(2.8, 3.7), bumpScale: 3, shadowSide: THREE.DoubleSide
   });
+  const manila = (c) => face(c, THREE.FrontSide, new THREE.Color().setRGB(1.6, 0.86, 0.52));
   const edge = new THREE.MeshBasicMaterial({ visible: false });
   const add = (parent, geo, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -27,8 +29,8 @@ export function buildFolder(stage) {
     return m;
   };
 
-  add(group, paperGeo(FILE.w, FILE.h, 0), face(baked('fileBack')));
-  add(group, paperGeo(0.98, 0.42, 0), face(baked('fileTab')), -0.9, FILE.h / 2 + 0.06, -0.004);
+  add(group, paperGeo(FILE.w, FILE.h, 0), manila(baked('fileBack')));
+  add(group, paperGeo(0.98, 0.42, 0), manila(baked('fileTab')), -0.9, FILE.h / 2 + 0.06, -0.004);
   // Loose pages peeking past the cover
   const page = face(baked('filePage'));
   add(group, new THREE.PlaneGeometry(2.76, 3.72), page, 0.07, -0.03, 0.018).rotation.z = -0.012;
@@ -47,12 +49,12 @@ export function buildFolder(stage) {
   group.add(hinge);
   const front = baked('fileCover');
   const cover = add(hinge, new THREE.BoxGeometry(FILE.w, FILE.h, 0.02), [
-    edge, edge, edge, edge, face(front), face(baked('fileInside'))
+    edge, edge, edge, edge, manila(front), manila(baked('fileInside'))
   ], FILE.w / 2);
   addGlow(cover, front, new THREE.PlaneGeometry(FILE.w, FILE.h), 0.011);
   const name = baked('fileLabel');
   const labelTex = toTexture(name);
-  const label = add(cover, new THREE.PlaneGeometry(2.45, 1.274), new THREE.MeshStandardMaterial({
+  const label = add(cover, new THREE.PlaneGeometry(2.45, 1.274), matte({
     map: labelTex, alphaTest: 0.5, alphaToCoverage: true, bumpMap: paperRelief(2.45, 1.27), bumpScale: 2.5, emissiveMap: labelTex, emissive: '#ffe0a3', emissiveIntensity: 0, roughness: 0.8
   }), 0, -0.3, 0.013);
   addGlow(label, name);
@@ -87,21 +89,29 @@ export function buildFolder(stage) {
       return open && i >= 0 && i < T.INDEX_ROWS.length ? i : -1;
     },
     hover(on) {
-      if (open) return;
+      // Never while it is opening or closing: this would take over halfway
+      if (open || motion?.isActive()) return;
       stage.touch(0.5);
       gsap.to(group.position, { z: FILE.z + (on ? 0.12 : 0), duration: dur(0.45), ease: 'power2.out', overwrite: true });
       gsap.to(group.rotation, { x: on ? -0.045 : 0, duration: dur(0.45), ease: 'power2.out' });
       gsap.to(label.material, { emissiveIntensity: on ? 0.3 : 0, duration: dur(0.35) });
     },
-    set(next) {
-      if (next === open) return;
+    // `spread`: room for both pages. Without it the file stays where it hangs
+    // and the cover swings out of view
+    set(next, spread) {
+      const x = next && spread ? FILE.w / 2 : FILE.x;
+      if (next === open) {
+        if (open && !motion?.isActive()) group.position.x = x;
+        return;
+      }
       open = next;
       sfx(open ? 'fileOpen' : 'fileShut', { volume: 0.9, after: open ? 180 : 0 });
       markRow(-1);
       const d = open ? 1.25 : 0.95;
       stage.touch(d + 0.4);
+      gsap.killTweensOf([group.position, group.rotation, hinge.rotation]);
       motion = gsap.timeline({ defaults: { overwrite: true } })
-        .to(group.position, { x: open ? FILE.w / 2 : FILE.x, z: open ? 1.3 : FILE.z, duration: dur(d), ease: 'power3.inOut' }, 0)
+        .to(group.position, { x, z: open ? 1.3 : FILE.z, duration: dur(d), ease: 'power3.inOut' }, 0)
         .to(group.rotation, { x: 0, z: open ? 0 : REST_TILT, duration: dur(d) }, 0)
         .to(label.material, { emissiveIntensity: 0, duration: dur(0.3) }, 0)
         .to(hinge.rotation, { y: open ? -Math.PI + 0.05 : 0, duration: dur(d), ease: 'power2.inOut' }, open ? dur(0.25) : 0);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { LITE } from '../config.js';
+import { matte } from './material.js';
 
 const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1);
@@ -18,8 +19,8 @@ export async function buildSkeleton(add, root, pause) {
     return [name, g];
   }));
   const { torso, head } = parts;
-  const ivory = new THREE.MeshStandardMaterial({ color: '#b3a88c', roughness: 0.78 });
-  const aged = new THREE.MeshStandardMaterial({ color: '#8d8066', roughness: 0.9 });
+  const ivory = matte({ color: '#b3a88c', roughness: 0.78 });
+  const aged = matte({ color: '#8d8066', roughness: 0.9 });
   const hollow = new THREE.MeshBasicMaterial({ color: '#040302' });
 
   // Narrow in the middle, knuckled at both ends

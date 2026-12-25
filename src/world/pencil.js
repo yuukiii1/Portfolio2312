@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { sfx } from '../ui/ambience.js';
 import { dur } from '../config.js';
+import { matte } from './material.js';
 
 // Red grease pencil: somebody rings the case being looked at. One ring per
 // print, drawn the first time it is wanted, and never two the same.
-const wax = new THREE.MeshStandardMaterial({ color: '#c0150d', roughness: 0.55, side: THREE.DoubleSide });
+const wax = matte({ color: '#c0150d', roughness: 0.55, side: THREE.DoubleSide });
 const N = 150;
 
 function ring(w, h) {

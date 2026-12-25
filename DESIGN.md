@@ -146,7 +146,15 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
   the night vision button points down at it. That drawn arrow is the only one on the
   site, and the only page control that moves. In night vision the tripped switch is drawn as
   its own glowing box edges until the lamp is back. Mending it puts the camera away too; narrow screens are taken to it, and home again after.
-- Paper is a standard material, not a physical one: it fills the screen, and costs less.
+- Two colours: cyan light, orange things. The lamp throws cyan (`LIGHT` in `config.js`); the bulb,
+  cork, timber and manila file are orange by themselves. Never add an orange light or glow. A
+  project being looked at gets near-white light, so its own colours are true.
+- Surfaces come from `src/world/material.js`: `matte()` or `shiny()`. Weak graphics get two shared
+  shaders for all of them. Every new kind of material there is another wait at the door, so
+  add new kinds to `samples()` too.
+- The form can be pressed at once. If the room is not up yet it opens as soon as it is.
+- Tall screens open the file to its list only; wide ones to both pages. Test 320, 390, 768 and
+  1024 wide, a phone on its side, and 3440. Controls are small on phones but reach past their edge.
 - No dots, no weave: shadows and relief go through `src/core/shaders.js`, which replaces two
   three.js shortcuts that dither. Film grain stays at .03, only to stop banding.
 - The room opens on thumbnails packed in one file, `src/baked/first.webp`, and swaps in the real

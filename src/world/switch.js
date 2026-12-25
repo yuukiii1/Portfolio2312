@@ -6,6 +6,7 @@ import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { REDUCED, dur } from '../config.js';
 import { sfx } from '../ui/ambience.js';
+import { matte, shiny } from './material.js';
 
 const TILT = 0.6;
 
@@ -26,11 +27,11 @@ export function makeSwitch(scene) {
   };
   const [paint, relief] = baked('switchPlate');
   const bump = toTexture(relief, false);
-  const body = new THREE.MeshStandardMaterial({ color: '#46594d', roughness: 0.5 });
-  const steel = new THREE.MeshStandardMaterial({ color: '#a5a298', roughness: 0.35, metalness: 0.85 });
+  const body = matte({ color: '#46594d', roughness: 0.5 });
+  const steel = shiny({ color: '#a5a298', roughness: 0.35, metalness: 0.85 });
   add(new RoundedBoxGeometry(0.88, 1.24, 0.32, 3, 0.06), body, 0, 0, -0.13);
   for (const y of [-0.7, 0.7]) add(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 24), steel, 0, y, -0.14);
-  add(new THREE.PlaneGeometry(0.78, 1.14), new THREE.MeshStandardMaterial({ map: toTexture(paint), bumpMap: bump, bumpScale: 2, roughness: 0.55 }), 0, 0, 0.032);
+  add(new THREE.PlaneGeometry(0.78, 1.14), matte({ map: toTexture(paint), bumpMap: bump, bumpScale: 2, roughness: 0.55 }), 0, 0, 0.032);
   for (const x of [-0.31, 0.31]) {
     for (const y of [-0.49, 0.49]) {
       add(new THREE.SphereGeometry(0.04, 16, 8).scale(1, 1, 0.45), steel, x, y, 0.034);

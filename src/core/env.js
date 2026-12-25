@@ -51,6 +51,16 @@ export function bakeEnv(renderer, room) {
   return { canvas: c, note: `reflections: ${levels} steps, brightest ${brightest.toFixed(1)}` };
 }
 
+// Something of the same shape, so shaders that reflect can be built before the
+// real one has arrived
+export function blankEnv(face) {
+  const t = new THREE.CubeTexture(Array(6).fill(face));
+  t.mipmaps = Array.from({ length: STEPS - 1 }, () => ({ width: SIZE, image: Array(6).fill(face) }));
+  t.colorSpace = THREE.LinearSRGBColorSpace;
+  t.isPMREMTexture = true;
+  return t;
+}
+
 export function makeEnv() {
   const img = baked('env');
   const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });

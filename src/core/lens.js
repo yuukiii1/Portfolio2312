@@ -15,7 +15,7 @@ export class LensEffect extends Effect {
         float r = length(d);
         float ang = atan(d.y, d.x);
         vec3 c = vec3(1., .66, .34) * .05 / (1. + r * r * 160.);
-        c += vec3(1., .74, .46) * .2 * exp(-abs(d.y) * 210.) * exp(-abs(d.x) * 4.2);
+        c += vec3(.32, .82, 1.) * .22 * exp(-abs(d.y) * 210.) * exp(-abs(d.x) * 4.2);
         c += vec3(1., .8, .55) * .22 * pow(abs(cos(ang * 3. + .35)), 70.) * exp(-r * 13.);
         // Reflections between the glass elements fall on a line through the centre
         vec2 axis = vec2(.5) - l.xy;

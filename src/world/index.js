@@ -15,9 +15,11 @@ import { createPencil } from './pencil.js';
 import { makeSwitch } from './switch.js';
 import { setGlow } from './glow.js';
 import { createInspector, heldLights } from './inspect.js';
+import { clearFilm } from './plastic.js';
 import { makeEnv } from '../core/env.js';
 import { sfx } from '../ui/ambience.js';
 import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, LITE, REDUCED, TOUCH, dur } from '../config.js';
+import { matte, samples } from './material.js';
 
 // What can be made before any picture or texture has arrived
 export function openStage(canvas) {
@@ -25,6 +27,8 @@ export function openStage(canvas) {
   const stage = createStage(canvas, rig.camera);
   rig.setView(stage.view);
   stage.resize();
+  const bench = samples(clearFilm);
+  if (bench) stage.compile(bench);
   return { rig, stage };
 }
 
@@ -51,7 +55,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   // Reflections for metal, enamel and plastic only; paper stays dull
   const polished = new Set();
   const polish = (root) => root.traverse(({ material: m }) => {
-    if (!env || !m || Array.isArray(m) || polished.has(m) || !(m.metalness > 0.3 || m.clearcoat === 1)) return;
+    if (!env || !m || Array.isArray(m) || polished.has(m) || !m.userData.shiny) return;
     polished.add(m);
     m.envMap = env;
     light.gloss.push(m);
@@ -59,11 +63,11 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   polish(scene);
   // Start on the shaders now, with samples of the paper still being drawn: the
   // graphics card works on them while the workers finish
-  const samples = new THREE.Group();
-  for (const mono of [true, false]) samples.add(new THREE.Mesh(new THREE.PlaneGeometry(), sheetMaterial(baked('handprint'), { relief: [1, 1], mono })));
-  scene.add(samples);
+  const first = new THREE.Group();
+  for (const mono of [true, false]) first.add(new THREE.Mesh(new THREE.PlaneGeometry(), sheetMaterial(baked('handprint'), { relief: [1, 1], mono })));
+  scene.add(first);
   const early = stage.compile();
-  scene.remove(samples);
+  scene.remove(first);
   await breathe();
   await sheets.open;
   const hanger = createHanger(scene);
@@ -152,10 +156,11 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   function lampFor(id) {
     if (id === 'home') return HOME_LAMP;
     if (id === 'work') return { ...HOME_LAMP, fill: 0.6 };
-    if (id === 'file') return { x: 0, y: 0, level: 0.95, fill: 0.2 };
+    if (id === 'file') return { x: 0, y: 0, level: 0.95, fill: rig.isWide() ? 0.25 : 0.45, cool: 1 };
     const { x, y } = itemFor(id).group.position;
     const dim = evidence.kits[id] && inspector.holding() === evidence.kits[id] ? 0.8 : 1;
-    return { x, y, level: light.levelAt(x, y) * dim, fill: 0.3 * dim };
+    // Work is shown in its own colours, so the lamp turns nearly white for it
+    return { x, y, level: light.levelAt(x, y) * dim, fill: 0.3 * dim, cool: id.startsWith('work/') ? 0.25 : 0.7 };
   }
 
   function focus(id, inset, d) {
@@ -164,7 +169,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       if (id === 'home') sfx('riseOut', { volume: 0.75, spread: 0.03 });
       else sfx('riseIn', current === 'home' ? { volume: 0.85, spread: 0.03 } : { volume: 0.4, rate: 1.15 });
     }
-    folder.set(id === 'file');
+    folder.set(id === 'file', rig.isWide());
     current = id;
     recolour();
     if (!evidence.kits[id]) inspector.close();
@@ -173,7 +178,8 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     if (id === 'home') {
       rig.to(rig.home(), d);
     } else if (id === 'file') {
-      const f = rig.frame(0, FILE.y, FILE.w * 2, FILE.h, inset, 1.16);
+      // Both pages side by side, or on a tall screen only the one with the list
+      const f = rig.frame(0, FILE.y, FILE.w * (rig.isWide() ? 2 : 1), FILE.h, inset, rig.isWide() ? 1.16 : 1.12);
       rig.to({ ...f, z: f.z + 1.3 }, d);
     } else if (id === 'work') {
       rig.to(rig.frame(0, 0.5, 13.2, 9.4, inset, 1), d);
@@ -260,7 +266,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     if (!at) return false;
     const m = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 0.625),
-      new THREE.MeshStandardMaterial({ map: toTexture(T.inkStamp(text, dark)), transparent: true, roughness: 1, depthWrite: false })
+      matte({ map: toTexture(T.inkStamp(text, dark)), transparent: true, roughness: 1, depthWrite: false })
     );
     m.position.set(at.x, at.y, 0.018);
     m.rotation.z = Math.random() * 0.4 - 0.2;

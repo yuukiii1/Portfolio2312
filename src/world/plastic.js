@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { addGlow } from './glow.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
+import { matte, shiny } from './material.js';
 
 // A sealed bag holds a little air, so its middle stands off the board
 function puffGeo(w, h, puff) {
@@ -32,7 +33,7 @@ export function makeFilmShade(w, h, back) {
 // open(0..1) peels the mouth forward.
 export function makeFilm(w, h, puff, [face, relief, gloss]) {
   const shine = toTexture(gloss, false);
-  const film = new THREE.MeshPhysicalMaterial({
+  const film = shiny({
     map: toTexture(face), bumpMap: toTexture(relief, false), bumpScale: 5, side: THREE.DoubleSide,
     transparent: true, depthWrite: false, roughness: 1, roughnessMap: shine, clearcoat: 1, clearcoatMap: shine, clearcoatRoughness: 0.2
   });
@@ -70,7 +71,7 @@ export function clearFilm(material) {
   return material;
 }
 
-const red = new THREE.MeshStandardMaterial({ color: '#8c2925', roughness: 0.35 });
+const red = matte({ color: '#8c2925', roughness: 0.35 });
 // The little grip that runs along the press seal
 export function makeSlider() {
   const g = new THREE.Group();
@@ -96,14 +97,14 @@ export function makePenDrive() {
     return m;
   };
   const scuffs = toTexture(baked('moulding'), false);
-  const shell = new THREE.MeshStandardMaterial({ color: '#2f2f34', roughness: 0.55, bumpMap: scuffs, bumpScale: 0.8, roughnessMap: scuffs });
+  const shell = matte({ color: '#2f2f34', roughness: 0.55, bumpMap: scuffs, bumpScale: 0.8, roughnessMap: scuffs });
   const [steel, hairline] = baked('brushed').map((c, i) => toTexture(c, i === 0));
-  const metal = new THREE.MeshPhysicalMaterial({
+  const metal = shiny({
     map: steel, bumpMap: hairline, bumpScale: 0.9, roughnessMap: hairline, roughness: 0.62, metalness: 0.92, anisotropy: 0.7, anisotropyRotation: Math.PI / 2
   });
-  const wire = new THREE.MeshStandardMaterial({ color: '#77746c', roughness: 0.55, metalness: 0.8 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#08080a', roughness: 0.6 });
-  const gold = new THREE.MeshStandardMaterial({ color: '#c79a45', metalness: 0.8, roughness: 0.3 });
+  const wire = shiny({ color: '#77746c', roughness: 0.55, metalness: 0.8 });
+  const dark = matte({ color: '#08080a', roughness: 0.6 });
+  const gold = shiny({ color: '#c79a45', metalness: 0.8, roughness: 0.3 });
 
   // Two shell halves with a seam between them
   for (const z of [0.041, -0.041]) add(new RoundedBoxGeometry(0.5, 0.92, 0.078, 6, 0.035), shell, 0, 0, z);
@@ -122,7 +123,7 @@ export function makePenDrive() {
   for (const z of [0.063, -0.063]) for (const x of [-0.075, 0.075]) add(new THREE.BoxGeometry(0.066, 0.066, 0.002), dark, x, cy + 0.04, z);
 
   const label = (canvas, z, ry) => {
-    const m = add(new THREE.PlaneGeometry(0.4, 0.5), new THREE.MeshStandardMaterial({ map: toTexture(canvas), roughness: 0.75, alphaTest: 0.5 }), 0, 0.09, z);
+    const m = add(new THREE.PlaneGeometry(0.4, 0.5), matte({ map: toTexture(canvas), color: '#8f8a80', roughness: 0.75, alphaTest: 0.5, alphaToCoverage: true }), 0, 0.09, z);
     m.rotation.y = ry;
   };
   label(baked('driveFront'), 0.082, 0);

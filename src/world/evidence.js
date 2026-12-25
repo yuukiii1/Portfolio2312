@@ -8,6 +8,7 @@ import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { BAGS, spotFor } from '../core/art.js';
 import { dur } from '../config.js';
+import { matte } from './material.js';
 
 // Everything pinned around the file.
 export function buildEvidence({ hang }, { projects }, stage) {
@@ -42,7 +43,7 @@ export function buildEvidence({ hang }, { projects }, stage) {
     const back = baked(name === 'store' ? 'backStore' : 'backPhotos');
     const item = hang(back, {
       ...opts, curl: 0.004, z: 0.05, pin: null, plain: true, pinX: -w / 2 + 0.17,
-      material: { transparent: true, roughness: 0.4, depthWrite: false, alphaTest: 0 }
+      material: { transparent: true, roughness: 0.4, depthWrite: false, alphaTest: 0, alphaToCoverage: false }
     });
     item.group.add(contents);
     const film = makeFilm(w, h, puff, baked(name === 'store' ? 'filmStore' : 'filmPhotos'));
@@ -75,7 +76,7 @@ export function buildEvidence({ hang }, { projects }, stage) {
   const inBag = (n) => 0.008 + (6 - n) * 0.006; // pressed flat under the film
   const prints = new THREE.Group();
   const stack = fan.map(([dx, dy, rot], i) => {
-    const m = new THREE.Mesh(paperGeo(1.12, 1.35, 0.002), printMaterial(new THREE.MeshStandardMaterial({
+    const m = new THREE.Mesh(paperGeo(1.12, 1.35, 0.002), printMaterial(matte({
       map: toTexture(baked(`photo${i + 1}`)), roughness: 0.62, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, bumpMap: paperRelief(1.12, 1.35), bumpScale: 1.5
     })));
     m.castShadow = m.receiveShadow = true;

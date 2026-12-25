@@ -65,7 +65,6 @@ export function createStage(canvas, camera) {
   };
 
   let once = false;
-  let odd = false;
   let spare = false; // focus blur given up for speed
   const ticks = [];
   let last = 0;
@@ -78,7 +77,15 @@ export function createStage(canvas, camera) {
   for (const type of ['pointermove', 'pointerdown', 'wheel', 'keydown', 'touchmove', 'padinput', 'hashchange']) {
     addEventListener(type, () => { stirred = performance.now(); }, { capture: true, passive: true });
   }
+  // When the picture is to change size. Done before drawing, because it wipes the
+  // screen, and between movements if one ends soon, because it can be seen
+  let stale = 0;
   function frame(now) {
+    if (stale && (now > shadowsUntil || now - stale > 2500)) {
+      resize();
+      stale = 0;
+      settled = now + 700;
+    }
     // Fast screens need not draw a still room 144 times a second
     if (now - stirred > 5000 && now > shadowsUntil && now - drawn < 12) return;
     drawn = now;
@@ -93,8 +100,7 @@ export function createStage(canvas, camera) {
       dof.cocMaterial.focusRange = focus.range;
       dof.bokehScale = focus.blur;
     }
-    odd = !odd; // the lighter board moves its shadows every other frame
-    renderer.shadowMap.needsUpdate = once || (now < shadowsUntil && (odd || !LITE));
+    renderer.shadowMap.needsUpdate = once || now < shadowsUntil;
     once = false;
     composer.render(dt);
 
@@ -109,8 +115,8 @@ export function createStage(canvas, camera) {
           else if (composer.multisampling > 0) composer.multisampling = 0;
           else if (dof && !spare) spare = true;
           else ratio = Math.max(0.7, ratio - 0.15);
-          resize();
-          settled = now + 700;
+          stale = now;
+          settled = Infinity;
         }
         samples = slow = 0;
       }
@@ -126,10 +132,11 @@ export function createStage(canvas, camera) {
       if (!o || typeof o !== 'object' || seen.has(o) || depth > 5) return;
       seen.add(o);
       dig(o.fullscreenMaterial, depth);
-      if (o.isMaterial) return found.add(o);
+      if (o.isMaterial) return o !== shown && found.add(o);
       if (o.isObject3D || o.isTexture || o.isWebGLRenderTarget || o === renderer) return;
       for (const v of Array.isArray(o) ? o : o instanceof Map ? o.values() : Object.values(o)) dig(v, depth + 1);
     };
+    const shown = composer.passes.at(-1).fullscreenMaterial;
     dig(composer.passes.slice(1), 0);
     const bench = new THREE.Scene();
     const quad = new THREE.BufferGeometry();
@@ -138,7 +145,7 @@ export function createStage(canvas, camera) {
     for (const m of found) bench.add(new THREE.Mesh(quad, m));
     // The last pass writes to the screen, which needs a different shader
     const last = new THREE.Scene();
-    last.add(new THREE.Mesh(quad, composer.passes.at(-1).fullscreenMaterial));
+    last.add(new THREE.Mesh(quad, shown));
     const screen = renderer.compileAsync(last, camera);
     renderer.setRenderTarget(composer.inputBuffer);
     const inside = renderer.compileAsync(bench, camera);
@@ -152,7 +159,7 @@ export function createStage(canvas, camera) {
     lens, focus,
     // Build every shader at once, off the main thread where the browser can,
     // against the buffer it will really be drawn to
-    async compile() {
+    async compile(bench = scene) {
       // Shadows are drawn with materials of their own; stand-ins get those built too
       const casts = new THREE.Group();
       const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
@@ -163,11 +170,11 @@ export function createStage(canvas, camera) {
           { side: THREE.DoubleSide, ...cut }, { side: THREE.FrontSide, ...cut }
         ]) casts.add(new THREE.Mesh(new THREE.PlaneGeometry(), new Kind(look)));
       }
-      scene.add(casts);
+      bench.add(casts);
       renderer.setRenderTarget(composer.inputBuffer);
-      const ready = renderer.compileAsync(scene, camera);
+      const ready = renderer.compileAsync(bench, camera);
       renderer.setRenderTarget(null);
-      scene.remove(casts);
+      bench.remove(casts);
       await Promise.all([ready, lensReady]);
     },
     // Send the pictures over a few at a time, so the loader keeps moving
