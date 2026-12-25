@@ -2,7 +2,15 @@
 
 export const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
-export const LITE = TOUCH || innerWidth < 900 || (navigator.hardwareConcurrency || 8) <= 4;
+// Held in the hand. A laptop with a touch screen is not, whatever its sensors say
+export const PHONE = TOUCH && !matchMedia('(any-hover: hover)').matches;
+
+// The board's own drawing context, opened first because it knows what is inside
+// the machine. Graphics built into the processor get the lighter board.
+export const gl = document.querySelector('#scene')?.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }) || null;
+const card = gl?.getExtension('WEBGL_debug_renderer_info');
+export const WEAK = Boolean(card) && /intel|uhd|iris|vega \d|radeon\(tm\) (graphics|\d{3}m|r\d|vega)|swiftshader|llvmpipe|basic render/i.test(gl.getParameter(card.UNMASKED_RENDERER_WEBGL));
+export const LITE = TOUCH || WEAK || innerWidth < 900 || (navigator.hardwareConcurrency || 8) <= 4;
 
 export const BOARD = { w: 16.4, h: 9.4 };
 export const FILE = { w: 2.9, h: 3.8, x: 0, y: 0, z: 0.045 };

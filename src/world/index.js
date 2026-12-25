@@ -4,19 +4,18 @@ import * as T from './textures.js';
 import { createStage } from '../core/stage.js';
 import { createRig } from '../core/camera.js';
 import { toTexture } from '../core/assets.js';
-import { baked } from '../core/bake.js';
+import { baked, loadAway } from '../core/bake.js';
 import { buildRoom } from './room.js';
 import { buildLighting } from './lighting.js';
-import { createHanger } from './paper.js';
+import { createHanger, sheetMaterial } from './paper.js';
 import { buildEvidence } from './evidence.js';
 import { buildStrings } from './strings.js';
 import { buildFolder } from './folder.js';
 import { makeSwitch } from './switch.js';
 import { setGlow } from './glow.js';
-import { createInspector } from './inspect.js';
-import { buildNextRoom } from './nextroom.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, REDUCED, TOUCH, dur } from '../config.js';
+import { createInspector, heldLights } from './inspect.js';
+import { makeEnv } from '../core/env.js';
+import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, LITE, REDUCED, dur } from '../config.js';
 
 // What can be made before any picture or texture has arrived
 export function openStage(canvas) {
@@ -24,45 +23,67 @@ export function openStage(canvas) {
   const stage = createStage(canvas, rig.camera);
   rig.setView(stage.view);
   stage.resize();
-  // Reflections for metal, enamel and plastic only; paper stays dull
-  const pmrem = new THREE.PMREMGenerator(stage.renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
-  return { rig, stage, env };
+  return { rig, stage };
 }
 
-// Assembles the room and exposes what the UI needs to drive it.
-export async function createWorld({ rig, stage, env }, data, images, onProgress) {
+// Assembles the room and exposes what the UI needs to drive it. `board` and
+// `sheets` are the pictures on their way: fixed ones, and ones with names on.
+export async function createWorld({ rig, stage }, data, { board, sheets }, onProgress) {
   // Let the page draw a frame between the heavy steps
   let steps = 0;
   const breathe = () => {
-    onProgress(++steps / 4);
+    onProgress(++steps / 5);
     return new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
   };
   const { scene, view } = stage;
 
+  await board;
+  const env = baked('env') ? makeEnv() : null;
   const cork = buildRoom(scene);
+  await breathe();
   const light = buildLighting(stage);
-  await breathe();
-  const nextRoom = buildNextRoom(scene);
-  await breathe();
-  const hanger = createHanger(scene);
-  const evidence = buildEvidence(hanger, data, images, stage);
-  await breathe();
-  const strings = buildStrings(scene, evidence, stage);
-  const folder = buildFolder(stage, data, images.portraits[0]);
   const wall = makeSwitch(scene);
-  const pickables = [...wall.pickables, ...hanger.pickables, ...folder.pickables];
-
-  const inspector = createInspector(stage, rig, light, evidence.kits);
-
-  const seen = new Set();
-  scene.traverse(({ material: m }) => {
-    if (!m || Array.isArray(m) || seen.has(m) || !(m.metalness > 0.3 || m.clearcoat === 1)) return;
-    seen.add(m);
+  const held = heldLights(scene);
+  // Reflections for metal, enamel and plastic only; paper stays dull
+  const polished = new Set();
+  const polish = (root) => root.traverse(({ material: m }) => {
+    if (!env || !m || Array.isArray(m) || polished.has(m) || !(m.metalness > 0.3 || m.clearcoat === 1)) return;
+    polished.add(m);
     m.envMap = env;
     light.gloss.push(m);
   });
+  polish(scene);
+  // Start on the shaders now, with samples of the paper still being drawn: the
+  // graphics card works on them while the workers finish
+  const samples = new THREE.Group();
+  for (const mono of [true, false]) samples.add(new THREE.Mesh(new THREE.PlaneGeometry(), sheetMaterial(baked('handprint'), { relief: [1, 1], mono })));
+  scene.add(samples);
+  const early = stage.compile();
+  scene.remove(samples);
+  await breathe();
+  await sheets;
+  const hanger = createHanger(scene);
+  const evidence = buildEvidence(hanger, data, stage);
+  await breathe();
+  const strings = buildStrings(scene, evidence, stage);
+  const folder = buildFolder(stage);
+  const pickables = [...wall.pickables, ...hanger.pickables, ...folder.pickables];
+
+  const inspector = createInspector(stage, rig, light, evidence.kits, held);
+
+  polish(scene);
+
+  // Next door is put together once somebody is in and settled
+  const nextRoom = { door: 0.07, power: 0, ready: false, tick() {}, arrive: () => 0 };
+  async function buildAway() {
+    const pause = () => new Promise((done) => { (window.requestIdleCallback || setTimeout)(done, { timeout: 400 }); });
+    const [{ buildNextRoom }] = await Promise.all([import('./nextroom.js'), loadAway()]);
+    await buildNextRoom(scene, nextRoom, pause);
+    nextRoom.parts.forEach(polish);
+    await stage.prepare(scene.children.filter((o) => !o.isLight), nextRoom.lights, pause);
+    stage.pulse();
+    nextRoom.ready = true;
+  }
 
   await breathe();
   stage.onTick(rig.tick);
@@ -109,7 +130,7 @@ export async function createWorld({ rig, stage, env }, data, images, onProgress)
   // A big download, so it waits until somebody is in; until then sheets simply slide
   let paper = null;
   function wakePaper() {
-    if (REDUCED || TOUCH) return;
+    if (REDUCED || LITE) return;
     import('./physics.js')
       .then((m) => m.createPaper(hanger.items.filter((it) => it.id && it.swings), stage, strings.relay))
       .then((made) => {
@@ -262,28 +283,26 @@ export async function createWorld({ rig, stage, env }, data, images, onProgress)
 
   // Draw everything once behind the loader so nothing hitches later
   async function warm() {
-    const { look } = rig;
+    await early;
     await stage.compile();
+    await stage.upload();
+    onProgress(1);
     stage.start();
-    const frame = () => new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
     inspector.warm(true);
     wall.warm(true);
     setGlow(0, true);
-    for (const turn of [0.5, 1, 0]) {
-      Object.assign(look, { turn });
-      await frame();
-    }
+    await new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(done)); });
     inspector.warm(false);
     wall.warm(false);
     setGlow(0);
   }
 
   return {
-    night, power, warm, shortCircuit, wakePaper,
+    night, power, warm, shortCircuit, wakePaper, buildAway,
     // After the empty rope, the handprint on the board is not ink any more
     stainHand: () => { if (!evidence.handprint.red) {
         evidence.handprint.red = true;
-        evidence.handprint.mesh.material.map = toTexture(T.handprint(baked('handBase', [112, 10, 6])));
+        evidence.handprint.mesh.material.map = toTexture(baked('handRed'));
       } },
     // The cursor passing over the board, for the threads to catch on
     brush(px, py) {

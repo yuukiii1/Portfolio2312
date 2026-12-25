@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { fuse } from './fuse.js';
-import * as T from './textures.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 
@@ -25,7 +24,7 @@ export function makeLamp() {
   // White enamel lining, lit by its own bulb
   const lining = new THREE.MeshStandardMaterial({
     color: '#8f8873', roughness: 0.4, side: THREE.DoubleSide,
-    emissive: '#ffd08a', emissiveMap: toTexture(T.lampGlow()), emissiveIntensity: 0
+    emissive: '#ffd08a', emissiveMap: toTexture(baked('lampGlow')), emissiveIntensity: 0
   });
   add(new THREE.LatheGeometry(curve(profile.map(([r, y]) => [r - 0.018, y - 0.014])), 160), lining);
   const rolled = new THREE.MeshStandardMaterial({ color: '#17211c', roughness: 0.35, metalness: 0.5 });
@@ -42,7 +41,7 @@ export function makeLamp() {
     s.position.x = Math.cos(a) * 0.29;
     s.position.z = Math.sin(a) * 0.29;
   }
-  const cable = toTexture(T.braid());
+  const cable = toTexture(baked('braid'));
   cable.wrapS = cable.wrapT = THREE.RepeatWrapping;
   cable.repeat.set(1, 60);
   add(new THREE.CylinderGeometry(0.028, 0.028, 8, 16), new THREE.MeshStandardMaterial({ map: cable, roughness: 0.95 }), 5);

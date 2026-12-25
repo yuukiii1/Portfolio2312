@@ -38,8 +38,8 @@ export function buildLighting(stage) {
   const spot = new THREE.SpotLight('#ffe2b4', 0, 0, LAMP_THROW[0], 0.08, DECAY);
   spot.position.copy(at);
   spot.castShadow = true;
-  spot.map = toTexture(baked('lampThrow', ...LAMP_THROW), false);
-  spot.shadow.mapSize.setScalar(LITE || stage.weak ? 2048 : 4096);
+  spot.map = toTexture(baked('lampThrow'), false);
+  spot.shadow.mapSize.setScalar(LITE ? 1536 : 4096);
   spot.shadow.camera.near = 0.5;
   spot.shadow.camera.far = 34;
   spot.shadow.bias = -0.0004;

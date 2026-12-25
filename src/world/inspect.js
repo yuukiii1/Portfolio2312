@@ -2,13 +2,18 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { LITE, REDUCED, dur } from '../config.js';
 
-// Close inspection, the way survival games do it: the bag unzips, what was
-// inside comes out to the camera, the room goes dark, and you can turn it over.
-export function createInspector({ scene, touch }, rig, light, kits) {
+// In the scene from the start: adding a light later rebuilds every shader
+export function heldLights(scene) {
   const key = new THREE.PointLight('#fff0d8', 0, 4, 1.3);
   const rim = new THREE.PointLight('#c4ccd0', 0, 2.5, 1.2);
   scene.add(key);
   if (!LITE) scene.add(rim);
+  return { key, rim };
+}
+
+// Close inspection, the way survival games do it: the bag unzips, what was
+// inside comes out to the camera, the room goes dark, and you can turn it over.
+export function createInspector({ scene, touch }, rig, light, kits, { key, rim }) {
 
   // A sheet of darkness between the object and the board
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshBasicMaterial({ color: '#030302', transparent: true, opacity: 0, depthWrite: false }));

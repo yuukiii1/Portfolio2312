@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { fuse } from './fuse.js';
-import * as T from './textures.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { BOARD, DOOR, ROOM } from '../config.js';
@@ -56,7 +55,7 @@ export function buildRoom(scene) {
   );
   board.receiveShadow = true;
   scene.add(board);
-  const grain = toTexture(T.wood());
+  const grain = toTexture(baked('wood'));
   const timber = new THREE.MeshStandardMaterial({ map: grain, bumpMap: grain, bumpScale: 3, roughness: 0.55 });
   const F = 0.34;
   for (const [w, x, y, r] of [

@@ -43,7 +43,7 @@ export function createIdleManager(world, isFree, onLook) {
   function arm() {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (state !== 'board' || document.hidden || !isFree()) return arm();
+      if (state !== 'board' || document.hidden || !nextRoom.ready || !isFree()) return arm();
       state = 'away';
       seen = nextRoom.arrive();
       document.body.classList.add('is-away');

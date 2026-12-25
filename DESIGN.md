@@ -130,12 +130,18 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
   document. It starts with the tap that enters the site, and the index turns it off.
 - Everything works with mouse, touch, keyboard and controller. A new action needs all.
 - Nothing shows until everything is loaded: a photograph develops in the meantime, and
-  its four strips of tape peel off as the work gets done (`src/ui/loader.js`).
+  its strips of tape peel off as the work gets done (`src/ui/loader.js`). The last one holds until the
+  room is ready; then the print drops, the dark lifts and the form slides in, as one movement.
 - Now and then the switch shorts: sparks, the lamp sags twice, then trips. A note above
   the night vision button points down at it. That drawn arrow is the only one on the
   site, and the only page control that moves. Never more than two dips in a second.
 - Paper is a standard material, not a physical one: it fills the screen, and costs less.
-- Slow, letter-free textures are drawn in workers (`src/core/bake.js`). Parts that never
+- Surfaces that never change ship as files in `src/baked`, listed in `src/core/art.js`. After changing
+  one, run `npm run dev` and open `/?bake`. Papers with names on are drawn in workers.
+- Weak graphics, small screens and phones get the lighter board (`LITE`): smaller files, no motion
+  blur, no paper physics. Motion sensing loads only on phones, controller code only for controllers.
+- The next room is built after the visitor is in. Its lamps are hidden, not dimmed, until it is seen.
+- Parts that never
   move against each other are joined with `fuse()`.
 - Jokes live on sticky notes and in the newspapers, nowhere else.
 

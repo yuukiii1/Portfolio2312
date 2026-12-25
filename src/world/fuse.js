@@ -22,7 +22,9 @@ export function fuse(root, keep = []) {
     const geometry = mergeGeometries(parts.map((m) => {
       const g = new THREE.BufferGeometry();
       for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, m.geometry.attributes[name].clone());
-      g.setIndex(m.geometry.index ? [...m.geometry.index.array] : [...Array(m.geometry.attributes.position.count).keys()]);
+      // Whole numbers of one size, so parts with few points can join parts with many
+      const { index, attributes } = m.geometry;
+      g.setIndex(new THREE.BufferAttribute(index ? new Uint32Array(index.array) : Uint32Array.from({ length: attributes.position.count }, (_, i) => i), 1));
       return g.applyMatrix4(inverse.clone().multiply(m.matrixWorld));
     }));
     const [first] = parts;

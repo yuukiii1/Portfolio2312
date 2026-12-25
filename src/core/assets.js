@@ -35,42 +35,6 @@ export function loadFonts() {
   return Promise.allSettled(faces.map((f) => document.fonts.load(`40px '${f}'`)));
 }
 
-export async function loadImages(data, onProgress) {
-  const urls = [
-    ...data.projects.map((p) => p.image),
-    ...[1, 2, 3, 4, 5, 6, 7].map((n) => `assets/about/about-0${n}.webp`),
-    'assets/lapseit-icon.png',
-    'assets/jaipur-map.webp'
-  ];
-  let done = 0;
-  const images = await Promise.all(urls.map((u) => loadImage(u).then((img) => {
-    onProgress(++done / urls.length);
-    return img;
-  })));
-  const n = data.projects.length;
-  return { covers: images.slice(0, n), portraits: images.slice(n, -2), plugin: images.at(-2), map: images.at(-1) };
-}
-
-function loadImage(src) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      // Missing picture: hang a blank print rather than losing the board
-      console.warn(`Image not found: ${src}`);
-      const c = document.createElement('canvas');
-      c.width = 800;
-      c.height = 600;
-      const x = c.getContext('2d');
-      x.fillStyle = '#191916';
-      x.fillRect(0, 0, 800, 600);
-      resolve(c);
-    };
-    img.src = src;
-  });
-}
-
 let anisotropy = 4;
 export const setAnisotropy = (n) => { anisotropy = Math.min(8, n); };
 

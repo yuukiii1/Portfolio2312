@@ -28,26 +28,27 @@ function make(w, h) {
 }
 
 // Specks of dirt and fibre, drawn once and laid down as a repeating sheet
-const specks = new Map();
-function speckle(grain) {
-  if (!specks.has(grain)) {
-    const [c, x] = make(1024, 1024);
-    for (let i = 0; i < (1024 * 1024) / 45; i++) {
-      x.fillStyle = `rgba(${rnd() > 0.5 ? '60,40,15' : '255,250,235'},${rnd(grain)})`;
-      x.fillRect(rnd(1024), rnd(1024), rnd(1, 3), rnd(1, 2));
-    }
-    specks.set(grain, c);
+const DIRT = 0.12; // the dirtiest paper there is; cleaner sheets lay it on thinner
+const TILE = 512;
+let specks = null;
+function speckle() {
+  if (specks) return specks;
+  const [c, x] = make(TILE, TILE);
+  for (let i = 0; i < (TILE * TILE) / 45; i++) {
+    x.fillStyle = `rgba(${rnd() > 0.5 ? '60,40,15' : '255,250,235'},${rnd(DIRT)})`;
+    x.fillRect(rnd(TILE), rnd(TILE), rnd(1, 3), rnd(1, 2));
   }
-  return specks.get(grain);
+  return specks = c;
 }
 
 function stock(x, w, h, color, { grain = 0.07, stain = 0.16 } = {}) {
   x.fillStyle = color;
   x.fillRect(0, 0, w, h);
-  const [ox, oy] = [Math.floor(rnd(1024)), Math.floor(rnd(1024))];
+  const [ox, oy] = [Math.floor(rnd(TILE)), Math.floor(rnd(TILE))];
   x.save();
   x.translate(-ox, -oy);
-  x.fillStyle = x.createPattern(speckle(grain), 'repeat');
+  x.globalAlpha = grain / DIRT;
+  x.fillStyle = x.createPattern(speckle(), 'repeat');
   x.fillRect(ox, oy, w, h);
   x.restore();
   for (let i = 0; i < 4; i++) {
@@ -390,10 +391,11 @@ export function planks(fine = false) {
 
 /* ---------- case photographs ---------- */
 
-export const PRINT = { border: 0.1, foot: 0.25 };
-export const printHeight = (w, img) => (w - PRINT.border * 2) * (img.height / img.width) + PRINT.border + PRINT.foot;
+const PRINT = { border: 0.1, foot: 0.25 };
+const printHeight = (w, img) => (w - PRINT.border * 2) * (img.height / img.width) + PRINT.border + PRINT.foot;
 
-export function casePrint(img, w, h, title, code, res) {
+export function casePrint(img, w, title, code, res) {
+  const h = printHeight(w, img);
   const [c, x] = make(w * res, h * res);
   const m = PRINT.border * res;
   const foot = PRINT.foot * res;
@@ -530,7 +532,7 @@ function ridges(x, W, H, shapes, freq, ink = [24, 24, 24]) {
 }
 
 // Everything but the lettering
-export function handBase(ink) {
+function handBase(ink) {
   const [c, x] = make(520, 680);
   stock(x, 520, 680, '#c4b99d');
   ridges(x, 520, 680, [
@@ -539,9 +541,9 @@ export function handBase(ink) {
   ], 0.5, ink);
   return c;
 }
-export function handprint(base) {
+export function handprint(ink) {
   const [c, x] = make(520, 680);
-  x.drawImage(base, 0, 0);
+  x.drawImage(handBase(ink), 0, 0);
   x.fillStyle = PAL.ink;
   x.font = `25px ${DOUBLE}`;
   x.fillText('EXHIBIT H', 30, 646);

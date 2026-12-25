@@ -1,27 +1,31 @@
 import './style.css';
 import gsap from 'gsap';
-import { loadData, loadFonts, loadImages } from './core/assets.js';
+import { loadData, loadFonts } from './core/assets.js';
 import { createWorld, openStage } from './world/index.js';
 import { INDEX_ROWS } from './world/textures.js';
-import { bakeAll, baked } from './core/bake.js';
+import { BOARD_COUNT, drawSheets, loadBoard, paperUrl, sheetCount } from './core/bake.js';
 import { createIntro } from './motion/intro.js';
 import { createIdleManager } from './motion/idle.js';
 import { createShortCircuit } from './motion/shortcircuit.js';
-import { createGyro } from './ui/gyro.js';
 import { createLoader } from './ui/loader.js';
 import { createPanel } from './ui/panel.js';
-import { createGamepad } from './ui/gamepad.js';
 import { ambience } from './ui/ambience.js';
 import { bindInput } from './ui/input.js';
 import { tearElement } from './world/torn.js';
-import { REDUCED, TOUCH, dur } from './config.js';
+import { LITE, PHONE, REDUCED, TOUCH, dur, gl } from './config.js';
 
 const $ = (s) => document.querySelector(s);
 const STAMPS = ['ARCHIVED', 'CONFIDENTIAL', 'DS *', 'HIRE ME', 'IK YOU ARE ENJOYING IT', 'BHENCH*D', 'TMKC LAWDE BAS KAR'];
 
+if (import.meta.env.DEV && location.search === '?bake') await import('./core/bakeout.js').then((m) => m.bakeOut());
 const loader = createLoader();
-const textures = bakeAll(); // under way while everything else downloads
-const fonts = loadFonts();
+// Most of the wait is pictures arriving, so that is most of the bar
+let got = 0;
+let expected = BOARD_COUNT + 18;
+const arrived = () => loader.set((++got / expected) * 0.6);
+const board = gl && loadBoard(arrived); // under way while everything else downloads
+const phone = PHONE ? import('./ui/gyro.js') : null; // only things held in the hand can be moved to look around
+loadFonts();
 const data = await loadData().catch((err) => {
   loader.fail('The file did not arrive. Check your connection and refresh.');
   throw err;
@@ -161,14 +165,10 @@ panel = createPanel(data, {
 const gate = $('#gate');
 let intro = null;
 try {
-  const set = openStage($('#scene'));
-  const [images] = await Promise.all([
-    loadImages(data, (p) => loader.set(p * 0.45)),
-    fonts,
-    textures
-  ]);
-  loader.set(0.5);
-  world = await createWorld(set, data, images, (p) => loader.set(0.5 + p * 0.4));
+  if (!gl) throw new Error('WebGL is not available');
+  expected = BOARD_COUNT + sheetCount(data);
+  const sheets = drawSheets(data, arrived);
+  world = await createWorld(openStage($('#scene')), data, { board, sheets }, (p) => loader.set(0.6 + p * 0.34));
   intro = createIntro(world);
 } catch (err) {
   // No WebGL: the index and every document still work
@@ -181,7 +181,13 @@ function enter(cut) {
   entered = true;
   document.body.classList.add('is-in');
   if (world) {
-    setTimeout(world.wakePaper, 2500);
+    // The rest arrives behind the visitor's back, once the opening shot is over
+    const settle = () => {
+      if (intro.isRunning()) return setTimeout(settle, 500);
+      world.wakePaper();
+      world.buildAway().catch((err) => console.warn('Next room unavailable', err));
+    };
+    setTimeout(settle, LITE ? 3000 : 1500);
     createShortCircuit(world, () => view === 'home' && lampOn && !document.body.classList.contains('is-night') && $('#index').hidden
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving() && world.rig.look.turn < 0.01, () => {
       if (!lampOn) return;
@@ -245,16 +251,15 @@ if (world) {
     clearTimeout(settle);
     settle = setTimeout(() => entered && world.focus(view, ['home', 'file'].includes(view) ? {} : panel.inset(), 0.5), 150);
   });
-  loader.set(0.92);
-  gyro = createGyro(world.rig, () => {
+  gyro = phone && (await phone).createGyro(world.rig, () => {
     $('#gyro').textContent = gyro.isOn() ? 'Phone motion off' : 'Phone motion on';
     $('#hint').textContent = hint();
   });
-  $('#gyro').hidden = !gyro.supported;
+  $('#gyro').hidden = !gyro?.supported;
   $('#gyro').addEventListener('click', () => (gyro.isOn() ? gyro.stop() : gyro.start()));
   await world.warm();
-  intro.warmUp();
-  pad = createGamepad({
+  // Controllers announce themselves; until one does there is nothing to load
+  const plug = () => import('./ui/gamepad.js').then(({ createGamepad }) => { pad = createGamepad({
     world,
     canvas: $('#scene'),
     getView: () => view,
@@ -264,20 +269,23 @@ if (world) {
     onIndex: () => $('#index-toggle').click(),
     onStep: step,
     onNight: toggleNight
-  });
+  }); });
+  if ([...(navigator.getGamepads?.() || [])].some(Boolean)) plug();
+  else addEventListener('gamepadconnected', plug, { once: true });
 }
 
 // The page's paper: the same relief as the sheets on the board
-const shade = document.createElement('canvas');
-const relief = baked('paperShade');
-Object.assign(shade, { width: relief.width, height: relief.height }).getContext('2d').drawImage(relief, 0, 0);
-shade.toBlob((blob) => document.documentElement.style.setProperty('--grain', `url(${URL.createObjectURL(blob)})`));
-loader.set(1);
-await loader.leave();
+if (paperUrl) document.documentElement.style.setProperty('--grain', `url(${new URL(paperUrl, document.baseURI)})`);
+await loader.leave(() => {
+  if (parse() !== 'home') return enter(true);
+  intro?.warmUp();
+  // The form is laid down on the desk as the print drops away
+  if (!REDUCED) gate.firstElementChild.animate([{ transform: 'translateY(120%) rotate(-5deg)' }, { transform: 'none' }], { duration: 760, delay: 160, fill: 'backwards', easing: 'cubic-bezier(.16,.8,.3,1)' });
+});
 gate.classList.add('is-ready');
 $('#enter').disabled = false;
 // Asked for inside the tap, which is the only time an iPhone will listen
 const move = () => { if (!REDUCED) gyro?.start(); };
 $('#enter').addEventListener('click', () => { move(); enter(REDUCED); });
 $('#skip').addEventListener('click', () => { move(); enter(true); });
-if (parse() !== 'home') enter(true);
+if (parse() !== 'home') enter(true); // the address changed while it was leaving

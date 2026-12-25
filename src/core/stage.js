@@ -5,17 +5,15 @@ import { DepthOfFieldEffect,
 } from 'postprocessing';
 import { LensEffect } from './lens.js';
 import { MotionBlurEffect } from './motionblur.js';
-import { LITE, REDUCED } from '../config.js';
+import { LITE, PHONE, REDUCED, WEAK, gl } from '../config.js';
 import { setAnisotropy } from './assets.js';
+
+const MAPS = ['map', 'bumpMap', 'roughnessMap', 'emissiveMap', 'alphaMap', 'clearcoatMap'];
 
 // Renderer, post chain, frame loop, and the quality governor.
 export function createStage(canvas, camera) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl || undefined, alpha: false, antialias: false, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = import.meta.env.DEV && location.search.includes('shaders'); // checking stalls the page
-  // Graphics built into the processor, or none at all: start lighter
-  const gl = renderer.getContext();
-  const card = gl.getExtension('WEBGL_debug_renderer_info');
-  const weak = card !== null && /intel|uhd|iris|vega \d|radeon\(tm\) graphics|swiftshader|llvmpipe|basic render/i.test(gl.getParameter(card.UNMASKED_RENDERER_WEBGL));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -24,14 +22,14 @@ export function createStage(canvas, camera) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#050504');
 
-  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: LITE || weak ? 2 : 4 });
+  const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: LITE ? 2 : 4 });
   composer.addPass(new RenderPass(scene, camera));
   // Focus pull. Off, and free, whenever everything in shot is at one distance.
   const focus = { at: 10, range: 4, blur: 0 };
   const dof = LITE ? null : new DepthOfFieldEffect(camera, { focusDistance: 10, focusRange: 4, bokehScale: 0, resolutionScale: 0.5 });
   const dofPass = dof && new EffectPass(camera, dof);
   if (dofPass) composer.addPass(dofPass);
-  if (!REDUCED) composer.addPass(new EffectPass(camera, new MotionBlurEffect(camera, LITE ? 7 : 13)));
+  if (!REDUCED && !LITE) composer.addPass(new EffectPass(camera, new MotionBlurEffect(camera, 13)));
   const noise = new NoiseEffect({ blendFunction: BlendFunction.OVERLAY });
   noise.blendMode.opacity.value = 0.08;
   const lens = new LensEffect();
@@ -45,7 +43,10 @@ export function createStage(canvas, camera) {
     noise
   ));
 
-  let ratio = LITE || weak ? Math.min(devicePixelRatio, weak ? 1 : 1.5) : Math.min(2, Math.max(1.25, devicePixelRatio * 1.25));
+  // Weak graphics start at a size they can keep up with, whatever the screen
+  let ratio = Math.min(2, Math.max(1.25, devicePixelRatio * 1.25));
+  if (LITE) ratio = Math.min(devicePixelRatio, PHONE ? 1.5 : 1);
+  if (WEAK) ratio = Math.min(ratio, Math.max(0.7, Math.sqrt(1.3e6 / (innerWidth * innerHeight))));
   const view = { w: 1, h: 1 };
   function resize() {
     view.w = innerWidth;
@@ -63,6 +64,7 @@ export function createStage(canvas, camera) {
   };
 
   let once = false;
+  let odd = false;
   let spare = false; // focus blur given up for speed
   const ticks = [];
   let last = 0;
@@ -90,7 +92,8 @@ export function createStage(canvas, camera) {
       dof.cocMaterial.focusRange = focus.range;
       dof.bokehScale = focus.blur;
     }
-    renderer.shadowMap.needsUpdate = once || now < shadowsUntil;
+    odd = !odd; // the lighter board moves its shadows every other frame
+    renderer.shadowMap.needsUpdate = once || (now < shadowsUntil && (odd || !LITE));
     once = false;
     composer.render(dt);
 
@@ -144,7 +147,7 @@ export function createStage(canvas, camera) {
   const lensReady = prepareLens();
 
   return {
-    renderer, scene, view, resize, touch, weak,
+    renderer, scene, view, resize, touch,
     lens, focus,
     // Build every shader at once, off the main thread where the browser can,
     // against the buffer it will really be drawn to
@@ -152,7 +155,7 @@ export function createStage(canvas, camera) {
       // Shadows are drawn with materials of their own; stand-ins get those built too
       const casts = new THREE.Group();
       const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
-      for (const Kind of [THREE.MeshDepthMaterial, THREE.MeshDistanceMaterial]) {
+      for (const Kind of [THREE.MeshDepthMaterial]) {
         const cut = { map: blank, alphaTest: 0.5 };
         for (const look of [
           { side: THREE.BackSide }, { side: THREE.DoubleSide }, { side: THREE.DoubleSide, map: blank },
@@ -165,6 +168,47 @@ export function createStage(canvas, camera) {
       renderer.setRenderTarget(null);
       scene.remove(casts);
       await Promise.all([ready, lensReady]);
+    },
+    // Send the pictures over a few at a time, so the loader keeps moving
+    async upload() {
+      const maps = new Set();
+      scene.traverse(({ material }) => {
+        for (const m of [material].flat()) for (const k of MAPS) if (m?.[k]) maps.add(m[k]);
+      });
+      let began = performance.now();
+      for (const map of maps) {
+        renderer.initTexture(map);
+        if (performance.now() - began < 10) continue;
+        await new Promise((done) => { requestAnimationFrame(() => setTimeout(done)); });
+        began = performance.now();
+      }
+    },
+    // Gets part of the scene ready for a different set of lamps without holding
+    // up the board: a little at a time, and never waiting on the graphics card
+    async prepare(parts, lights, pause) {
+      const share = new THREE.MeshDistanceMaterial();
+      const casts = new THREE.Mesh(new THREE.PlaneGeometry(), share);
+      const waiting = [];
+      const start = (batch) => {
+        lights.forEach((l) => { l.visible = true; });
+        renderer.setRenderTarget(composer.inputBuffer);
+        for (const o of batch) waiting.push(renderer.compileAsync(o, camera, scene));
+        renderer.setRenderTarget(null);
+        lights.forEach((l) => { l.visible = false; });
+      };
+      // In handfuls: each switch of lamps makes the next frame check every surface
+      const all = [casts, ...parts];
+      while (all.length) {
+        await pause();
+        start(all.splice(0, 8));
+      }
+      await Promise.all(waiting);
+      const maps = new Set();
+      for (const o of parts) o.traverse(({ material: m }) => { for (const k of MAPS) if (m?.[k]) maps.add(m[k]); });
+      for (const map of maps) {
+        await pause();
+        renderer.initTexture(map);
+      }
     },
     pulse: () => { once = true; },
     onTick: (fn) => ticks.push(fn),

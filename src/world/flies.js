@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import * as T from './textures.js';
 import { toTexture } from '../core/assets.js';
+import { baked } from '../core/bake.js';
 
 // Flies that won't leave the bulb alone. Close to a filament even a fly throws a
 // big soft shadow, so each has one on the board, and one on the lens when it
@@ -13,7 +13,7 @@ export function makeFlies(count, scene, at) {
   const wingGeo = new THREE.CircleGeometry(0.05, 8).scale(0.55, 1.25, 1).translate(0.045, 0.01, 0.02);
   const body = new THREE.MeshBasicMaterial({ color: '#0d0a06' });
   const wing = new THREE.MeshBasicMaterial({ color: '#6b5a3c', transparent: true, opacity: 0.6, side: THREE.DoubleSide });
-  const soft = toTexture(T.flyShadow(), false);
+  const soft = toTexture(baked('flyShadow'), false);
   const flies = Array.from({ length: count }, (_, i) => {
     const g = new THREE.Group();
     const left = new THREE.Mesh(wingGeo, wing);

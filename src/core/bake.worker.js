@@ -1,18 +1,34 @@
-import * as T from '../world/textures.js';
+import { blank, draw } from './draw.js';
 
-// Draws textures away from the page's own thread. Results come back flipped,
-// the way the graphics card wants them, unless another canvas will use them.
-self.onmessage = async ({ data: { id, name, args, plain, scale } }) => {
+// Draws paperwork away from the page's own thread. Results come back flipped,
+// the way the graphics card wants them.
+const FACES = { 'Merchant Copy': 'Merchant_Copy', 'Merchant Copy Wide': 'Merchant_Copy_Wide', 'Merchant Copy Doublesize': 'Merchant_Copy_Doublesize', 'Jacquard 12': 'Jacquard12-Regular' };
+const fonts = Promise.all(Object.entries(FACES).map(async ([name, file]) => {
+  const face = new FontFace(name, `url(/fonts/${file}.woff2)`);
+  self.fonts.add(await face.load());
+}));
+fonts.catch(() => {}); // answered below, with the first job
+
+const pictures = new Map();
+function load(url) {
+  if (!pictures.has(url)) {
+    pictures.set(url, fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(r.status))).then((b) => createImageBitmap(b)).catch(() => {
+      console.warn(`Image not found: ${url}`);
+      return blank(new OffscreenCanvas(1, 1));
+    }));
+  }
+  return pictures.get(url);
+}
+
+self.onmessage = async ({ data: { name, job } }) => {
   // A browser that cannot do some of this says so, and the page draws it instead
   try {
-    T.reseed([...name].reduce((n, c) => n * 31 + c.charCodeAt(0), args.length + 7));
-    const out = T[name](...args);
-    const how = { premultiplyAlpha: 'none', ...(!plain && { imageOrientation: 'flipY' }) };
-    // Phones get about a third of the pixels: their memory runs out before their patience
-    const fit = (c) => (plain || scale === 1 || c.width < 600 ? how : { ...how, resizeWidth: Math.round(c.width * scale), resizeHeight: Math.round(c.height * scale), resizeQuality: 'high' });
-    const maps = await Promise.all([out].flat().map((c) => createImageBitmap(c, fit(c))));
-    self.postMessage({ id, out: Array.isArray(out) ? maps : maps[0] }, maps);
+    await fonts;
+    const out = await draw(name, job, load);
+    const send = [out, out.glow].filter(Boolean);
+    const [map, glow] = await Promise.all(send.map((c) => createImageBitmap(c, { premultiplyAlpha: 'none', imageOrientation: 'flipY' })));
+    self.postMessage({ name, map, glow }, [map, glow].filter(Boolean));
   } catch {
-    self.postMessage({ id });
+    self.postMessage({ name });
   }
 };

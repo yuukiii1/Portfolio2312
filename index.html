@@ -10,15 +10,6 @@
   <link rel="apple-touch-icon" href="/assets/about/about-01.jpeg" />
   <link rel="preload" href="/fonts/Merchant_Copy.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Jacquard12-Regular.woff2" as="font" type="font/woff2" crossorigin />
-  <!-- Known from the start, so fetched alongside the script instead of after it -->
-  <link rel="preload" href="/assets/jaipur-map.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-01.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-02.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-03.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-04.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-05.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-06.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
-  <link rel="preload" href="/assets/about/about-07.webp" as="image" type="image/webp" crossorigin fetchpriority="low" />
   <script>window.siteData = %PROD% && fetch('/api/portfolio').then((r) => (r.ok ? r.json() : null)).catch(() => null);</script>
   <!-- Inline so the loader is styled before anything else has arrived -->
   <style>
@@ -28,7 +19,8 @@
     body:not(.is-loaded) > :not(#loader, noscript) { visibility: hidden !important; }
     #loader { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; background: #0b0b0a; color: #d6c6a5; font: 28px/1.1 'Merchant Copy', monospace; text-align: center; }
     #loader .print { width: 210px; padding: 12px 12px 46px; background: #d9d0ba; transform: rotate(-2deg); position: relative; transform-style: preserve-3d; }
-    #loader img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #0d0c0a; filter: grayscale(1) brightness(var(--dev, 0)); }
+    #loader img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: #0d0c0a; filter: grayscale(1); }
+    #loader .undeveloped { position: absolute; inset: 12px 12px 46px; background: #0d0c0a; }
     #loader b { margin-top: 30px; font: 400 34px/1 'Jacquard 12', serif; }
     #loader p { margin: 10px 0 0; }
     #loader { overflow: hidden; perspective: 900px; }
@@ -50,7 +42,7 @@
   </svg>
   <!-- A photograph develops while everything else loads -->
   <div id="loader" role="status" aria-live="off">
-    <div class="print"><img src="/assets/about/about-01.jpeg" alt="" />
+    <div class="print"><img src="/assets/about/about-01.webp" alt="" fetchpriority="high" /><span class="undeveloped"></span>
       <span class="tape" data-turn="-138" style="left:-44px;bottom:-6px;transform:rotate(-138deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>
       <span class="tape" data-turn="-42" style="right:-44px;bottom:-6px;transform:rotate(-42deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>
       <span class="tape" data-turn="138" style="left:-44px;top:-4px;transform:rotate(138deg)"><i><i><i><i><i><i><i></i></i></i></i></i></i></i></span>

@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addGlow } from './glow.js';
-import { rnd, tape } from './textures.js';
+import { rnd } from './textures.js';
+import { baked } from '../core/bake.js';
 import { toTexture } from '../core/assets.js';
 import { paperRelief, printMaterial } from './surface.js';
 
@@ -47,6 +48,15 @@ export function makeClip() {
   return m;
 }
 
+// `mono` sheets can fade between black and white and colour
+export function sheetMaterial(source, { relief, mono, ...more } = {}) {
+  const m = new THREE.MeshStandardMaterial({
+    map: toTexture(source), roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.5,
+    ...(relief && { bumpMap: paperRelief(...relief), bumpScale: 3 }), ...more
+  });
+  return mono ? printMaterial(m) : m;
+}
+
 // Hangs sheets on the board and remembers where they belong
 export function createHanger(scene) {
   const items = [];
@@ -56,11 +66,7 @@ export function createHanger(scene) {
 
   function hang(source, { x, y, w, h, rot = 0, z, curl = 0.026, pin = 0, clip = false, id = null, label = '', code = '', plain = false, mono = false, taped = false, pinX = 0, material = {} }) {
     const group = new THREE.Group();
-    const surface = new THREE.MeshStandardMaterial({
-      map: toTexture(source), roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.5,
-      ...(!plain && { bumpMap: paperRelief(w, h), bumpScale: 3 }), ...material
-    });
-    if (mono) printMaterial(surface);
+    const surface = sheetMaterial(source, { relief: !plain && [w, h], mono, ...material });
     const mesh = new THREE.Mesh(paperGeo(w, h, curl), surface);
     mesh.castShadow = !plain && !taped;
     mesh.receiveShadow = true;
@@ -72,7 +78,7 @@ export function createHanger(scene) {
       group.add(p);
     }
     if (taped) {
-      const t = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.52, w * 0.19), new THREE.MeshStandardMaterial({ map: toTexture(tape()), transparent: true, depthWrite: false, roughness: 0.35 }));
+      const t = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.52, w * 0.19), new THREE.MeshStandardMaterial({ map: toTexture(baked('tape')), transparent: true, depthWrite: false, roughness: 0.35 }));
       t.position.set(0.02, h / 2 - 0.01, 0.006);
       t.rotation.z = rnd(-0.09, 0.09);
       t.receiveShadow = true;

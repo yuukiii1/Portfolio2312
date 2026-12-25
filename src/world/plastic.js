@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { fuse } from './fuse.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { addGlow } from './glow.js';
-import * as T from './textures.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 
@@ -21,9 +20,9 @@ function puffGeo(w, h, puff) {
 }
 
 // Clear film still dims the light a little on its way to the board
-export function makeFilmShade(w, h) {
+export function makeFilmShade(w, h, back) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
-    map: toTexture(T.plasticBack(w, h)), color: '#000', transparent: true, depthWrite: false
+    map: toTexture(back), color: '#000', transparent: true, depthWrite: false
   }));
   m.renderOrder = -1;
   return m;
@@ -31,8 +30,7 @@ export function makeFilmShade(w, h) {
 
 // Front of the bag: see-through film with creases, press-seal and glints.
 // open(0..1) peels the mouth forward.
-export function makeFilm(w, h, puff, printed) {
-  const [face, relief, gloss] = T.plasticFilm(w, h, printed);
+export function makeFilm(w, h, puff, [face, relief, gloss]) {
   const shine = toTexture(gloss, false);
   const film = new THREE.MeshPhysicalMaterial({
     map: toTexture(face), bumpMap: toTexture(relief, false), bumpScale: 5, side: THREE.DoubleSide,
@@ -88,7 +86,7 @@ export function makeSlider() {
 }
 
 // USB stick. Seen from every side during inspection, so it has every side.
-export function makePenDrive(logo) {
+export function makePenDrive() {
   const g = new THREE.Group();
   const add = (geo, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -127,8 +125,8 @@ export function makePenDrive(logo) {
     const m = add(new THREE.PlaneGeometry(0.4, 0.5), new THREE.MeshStandardMaterial({ map: toTexture(canvas), roughness: 0.75, alphaTest: 0.5 }), 0, 0.09, z);
     m.rotation.y = ry;
   };
-  label(T.driveLabel(logo, 'LAPSE!T V2'), 0.082, 0);
-  label(T.driveLabel(null, 'LPT-02'), -0.082, Math.PI);
+  label(baked('driveFront'), 0.082, 0);
+  label(baked('driveBack'), -0.082, Math.PI);
 
   // Lanyard loop and split ring
   add(new THREE.TorusGeometry(0.06, 0.022, 12, 32), shell, 0, -0.48, 0);

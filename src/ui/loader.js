@@ -1,20 +1,25 @@
 import { REDUCED } from '../config.js';
 
 // The photograph is taped down while it develops. Each strip is a chain of
-// short pieces, so it curls as it is pulled. Everything here only transforms,
-// which browsers run off the main thread: it stays smooth while the room builds.
-const AT = [0.2, 0.45, 0.74, 0.92]; // progress at which each strip lets go
+// short pieces, so it curls as it is pulled. The strips and the print only
+// transform, which browsers run off the main thread, so they stay smooth while
+// the room builds.
+const AT = [0.24, 0.5, 0.76]; // the last strip holds until the room is ready
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const HOLD = { fill: 'forwards' };
 
 export function createLoader() {
   const el = document.querySelector('#loader');
   const print = el.querySelector('.print');
-  const img = el.querySelector('img');
+  const dark = el.querySelector('.undeveloped');
   const text = el.querySelector('#load-text');
   const tapes = [...el.querySelectorAll('.tape')];
   let off = 0;
-  let chain = Promise.resolve();
+  let real = 0; // work done
+  let shown = 0; // what the picture says, which follows without jumping
+  let last = performance.now();
+  let failed = false;
+  let arrived = () => {};
 
   function peel(n) {
     const joints = [...tapes[n].querySelectorAll('i')];
@@ -38,27 +43,57 @@ export function createLoader() {
     }
   }
 
+  function draw() {
+    if (!failed) text.textContent = `Developing ${Math.round(shown * 100)}%`;
+    dark.style.opacity = (1 - shown * shown).toFixed(3);
+  }
+  function tick(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    // Creeps a little past the work done, so it never looks stuck, and never
+    // reaches the end until the room really is there
+    const goal = real >= 1 ? 1 : Math.min(0.95, real + 0.08);
+    const pace = real >= 1 ? 8 : shown < real ? 4.5 : 0.5;
+    shown += (goal - shown) * (1 - Math.exp(-dt * pace));
+    if (goal === 1 && shown > 0.985) shown = 1;
+    draw();
+    while (off < AT.length && shown >= AT[off]) peel(off++);
+    if (shown === 1) return arrived();
+    if (!failed) requestAnimationFrame(tick);
+  }
+  if (!REDUCED) requestAnimationFrame(tick);
+
   return {
     set(p) {
-      text.textContent = `Developing ${Math.round(p * 100)}%`;
-      img.style.setProperty('--dev', (p * p).toFixed(3));
-      while (!REDUCED && off < AT.length && p >= AT[off]) {
-        const n = off++;
-        chain = chain.then(() => {
-          peel(n);
-          return wait(n === 3 ? 480 : 260);
-        });
-      }
+      real = Math.max(real, p);
+      if (!REDUCED) return;
+      shown = real;
+      draw();
     },
-    fail(message) { text.textContent = message; },
-    // Last strip gone: the print drops out of the way and the room is there
-    async leave() {
-      await chain;
-      document.body.classList.add('is-loaded');
-      if (REDUCED) return el.remove();
+    fail(message) {
+      failed = true;
+      text.textContent = message;
+    },
+    // The last strip gives, the print drops, and the dark lifts off the room.
+    // `onLift` runs as it starts to lift; resolves once the way is clear.
+    async leave(onLift) {
+      const gone = new Promise((r) => { arrived = r; });
+      this.set(1);
+      if (!REDUCED) await gone;
+      if (REDUCED) {
+        document.body.classList.add('is-loaded');
+        onLift();
+        return el.remove();
+      }
+      peel(3);
+      await wait(430);
       const from = getComputedStyle(print).transform;
-      print.animate([{ transform: from }, { transform: `translateY(115vh) ${from} rotate(-24deg)` }], { ...HOLD, duration: 620, easing: 'cubic-bezier(.5,0,.9,.5)' });
-      el.animate([{ opacity: 1 }, { opacity: 0 }], { ...HOLD, duration: 420, delay: 260 }).onfinish = () => el.remove();
+      print.animate([{ transform: from }, { transform: `translateY(115vh) ${from} rotate(-24deg)` }], { ...HOLD, duration: 780, easing: 'cubic-bezier(.5,0,.9,.5)' });
+      for (const words of el.querySelectorAll('b, p')) words.animate([{ opacity: 1 }, { opacity: 0 }], { ...HOLD, duration: 320 });
+      await wait(260);
+      document.body.classList.add('is-loaded');
+      onLift();
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { ...HOLD, duration: 900, easing: 'ease-in-out' }).onfinish = () => el.remove();
     }
   };
 }

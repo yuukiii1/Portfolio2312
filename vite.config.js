@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { defineConfig, normalizePath } from 'vite';
 import https from '@vitejs/plugin-basic-ssl';
 
@@ -19,15 +19,34 @@ function realWasm() {
   };
 }
 
+// Saves what /?bake draws. Only ever runs on this machine, in development.
+function saveBaked() {
+  return {
+    name: 'save-baked',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__bake', async (req, res) => {
+        const name = new URL(req.url, 'http://local').searchParams.get('name');
+        if (req.method !== 'POST' || !/^(lite\/)?\w+(\.\d)?(\.glow)?$/.test(name)) return res.writeHead(400).end();
+        const parts = [];
+        for await (const part of req) parts.push(part);
+        mkdirSync('src/baked/lite', { recursive: true });
+        writeFileSync(`src/baked/${name}.webp`, Buffer.concat(parts));
+        res.end();
+      });
+    }
+  };
+}
+
 // `npm run phone` serves the same live site to devices on this Wi-Fi. It has to
 // be https: browsers keep motion sensors from plain http pages. It keeps its own
 // cache so it can run beside `npm run dev`.
 export default defineConfig(({ mode }) => ({
-  plugins: [realWasm(), ...(mode === 'phone' ? [https()] : [])],
+  plugins: [realWasm(), ...(mode === 'phone' ? [] : [saveBaked()]), ...(mode === 'phone' ? [https()] : [])],
   cacheDir: mode === 'phone' ? 'node_modules/.vite-phone' : 'node_modules/.vite',
   server: {
     open: false,
-    watch: { ignored: ['**/_original/**'] },
+    watch: { ignored: ['**/_original/**', '**/src/baked/**'] },
     ...(mode === 'phone' && { host: true, port: 5174, strictPort: true })
   },
   // Hashed files get their own folder so they can be cached for good. What is in

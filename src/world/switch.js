@@ -2,8 +2,8 @@ import { fuse } from './fuse.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import * as T from './textures.js';
 import { toTexture } from '../core/assets.js';
+import { baked } from '../core/bake.js';
 import { dur } from '../config.js';
 
 const TILT = 0.6;
@@ -23,7 +23,7 @@ export function makeSwitch(scene) {
     parent.add(m);
     return m;
   };
-  const [paint, relief] = T.switchPlate();
+  const [paint, relief] = baked('switchPlate');
   const bump = toTexture(relief, false);
   const body = new THREE.MeshStandardMaterial({ color: '#46594d', roughness: 0.5 });
   const steel = new THREE.MeshStandardMaterial({ color: '#a5a298', roughness: 0.35, metalness: 0.85 });
@@ -59,7 +59,7 @@ export function makeSwitch(scene) {
   const glare = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   const sparks = new THREE.Mesh(spray, new THREE.MeshBasicMaterial({ ...glare, vertexColors: true, side: THREE.DoubleSide }));
   sparks.frustumCulled = false;
-  const soft = toTexture(T.flyShadow(), false);
+  const soft = toTexture(baked('flyShadow'), false);
   const flash = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ ...glare, map: soft, color: '#000' }));
   flash.position.z = 0.42;
   const burn = new THREE.Mesh(new THREE.PlaneGeometry(1, 1.15), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, alphaMap: soft, color: '#080604', opacity: 0 }));
