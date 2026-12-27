@@ -27,6 +27,7 @@ Node >= 22.12. `npm install`, then:
 - `baked/` - generated pictures; recreate with `/?bake` on the dev server
 
 ## Other
+- `README.md` - GitHub front page; its screenshots are in `docs/`
 - `public/` - served files: images, audio, fonts, `data.json`, resume
 - `api/_blob.js` - shared Blob reader (not deployed as its own function)
 - `scripts/` - `design-check.mjs`, `make-ambience.py` (audio loops), `api-check.mjs` (API storage test: `node --experimental-test-module-mocks scripts/api-check.mjs`)
