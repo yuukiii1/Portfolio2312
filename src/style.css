@@ -40,7 +40,7 @@ h1, h2, h3, b { font-weight: 400; }
 .sheet { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(-5px 8px 0 rgb(0 0 0 / .4)); pointer-events: none; }
 .sheet > span { position: absolute; inset: 0; background: #efe8d6; }
 .sheet > .face { background: var(--stock, var(--buff)) var(--grain) 0 0 / 512px; }
-#panel, .gate-card, #index, #tip, .hud .btn { isolation: isolate; }
+#panel, .gate-card, #index, #tip, #tour, .hud .btn { isolation: isolate; }
 
 /* Rough ink sits behind the words, on empty layers, so lettering stays crisp */
 #gate .gate-card, .btn, .gate-room, #panel-close, .doc h3, .cells, .cells div, #work-list a { isolation: isolate; }
@@ -86,7 +86,7 @@ h1, h2, h3, b { font-weight: 400; }
 .thumb b::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #8f2318; filter: url(#rough); }
 .is-ready .thumb b { visibility: visible; }
 
-#enter { width: 100%; }
+#see-work { width: 100%; }
 .gate-row { display: flex; gap: 8px; margin-top: 8px; }
 .gate-row .btn { flex: 1; }
 
@@ -126,7 +126,7 @@ body[data-view]:not([data-view='home'], [data-view='file']) :is(.hud-bottom, .hu
 
 
 /* Camcorder: paper goes dark and only the lettering is left */
-body.is-night :is(#panel, #index, #tip, .hud .btn) { --stock: #0b140c; --paper: #0b140c; --buff: #0b140c; --ink: #a9d8a6; }
+body.is-night :is(#panel, #index, #tip, #tour, .hud .btn) { --stock: #0b140c; --paper: #0b140c; --buff: #0b140c; --ink: #a9d8a6; }
 .is-night .sheet > span { background-color: #1d2f1f; }
 body.is-night .hud .btn:hover { --stock: #1d2f1f; }
 .is-night .hud { color: #a9d8a6; }
@@ -140,6 +140,14 @@ body[data-view]:not([data-view='home']) #gyro { display: none; }
 #cue { --stock: #c4a878; position: absolute; left: var(--edge); bottom: calc(var(--edge) + 104px); width: 268px; padding: 16px 18px 15px; color: var(--ink); text-shadow: none; isolation: isolate; font: 26px/1 var(--copy); }
 #cue b { display: block; margin-bottom: 7px; font: 18px/1.2 var(--double); }
 #cue svg { position: absolute; left: 34px; top: calc(100% + 8px); width: 36px; height: 48px; fill: none; stroke: var(--paper); stroke-width: 6; }
+
+/* The visitor slip */
+#tour { position: fixed; z-index: 13; left: 0; right: 0; bottom: calc(var(--edge) + 56px); width: min(420px, 100vw - 32px); margin: auto; padding: 18px 20px; color: var(--ink); isolation: isolate; }
+#tour p { font: 28px/1.05 var(--copy); }
+#tour-no { font-size: 24px; margin-bottom: 10px; }
+#tour div { display: flex; gap: 8px; margin-top: 14px; }
+body:not([data-view='home']) #tour { display: none; }
+body:has(#tour:not([hidden])) #hint { display: none; }
 
 /* Controller */
 #crosshair { position: fixed; z-index: 60; top: 0; left: 0; width: 0; height: 0; display: none; pointer-events: none; }
@@ -168,10 +176,9 @@ body[data-view]:not([data-view='home']) #gyro { display: none; }
 .doc .body { margin: 18px 0; }
 .doc .note { margin-top: 14px; font-size: 26px; min-height: 1em; }
 .case-photo { margin: 0 0 18px; }
-.case-photo img { display: block; width: 100%; height: auto; filter: grayscale(1); }
-.case-photo img:hover { filter: none; }
-/* The pinned print beside the document already shows the image */
-body:not(.no-webgl) .case-photo { display: none; }
+.case-photo img { display: block; width: 100%; height: auto; }
+/* The pen drive beside the store slip already shows what is for sale */
+body:not(.no-webgl) .store-photo { display: none; }
 .store-photo { width: 50%; }
 .cells .email { user-select: text; }
 .cells .btn { margin-top: 8px; }
@@ -184,9 +191,12 @@ body:not(.no-webgl) .case-photo { display: none; }
 .case-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
 #work-list { list-style: none; }
-#work-list a { display: grid; grid-template-columns: 66px 1fr; gap: 3px 0; padding: 9px 6px 7px; text-decoration: none; }
-#work-list .no { grid-row: span 2; font: 16px/1.4 var(--double); }
-#work-list .name { font: 18px/1.25 var(--double); }
+/* Work is a small contact sheet: every cover at a glance, the board still beside it */
+#work-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+#work-list a { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 0 2px 8px; text-decoration: none; }
+#work-list img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 5px; }
+#work-list .no { font: 15px/1.2 var(--double); }
+#work-list .name { font: 15px/1.25 var(--double); }
 #work-list .meta { font: 25px/1 var(--copy); }
 #work-list a:is(:hover, :focus-visible) { color: var(--buff); }
 
@@ -202,6 +212,7 @@ body:not(.no-webgl) .case-photo { display: none; }
   #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 58dvh; }
   #panel-scroll { padding: 10px 6px calc(24px + env(safe-area-inset-bottom)); }
   .doc h2 { font-size: 34px; }
+  #tour { bottom: 130px; }
   .commission, [data-view='file'] :is(#sound, #night) { display: none; }
   .hud { gap: 10px; }
   .hud-bottom { bottom: env(safe-area-inset-bottom); }
@@ -252,6 +263,7 @@ body:not(.no-webgl) .case-photo { display: none; }
 }
 /* Big desks */
 @media (min-width: 2200px) and (min-height: 1100px) {
+  #tour { zoom: 1.35; }
   .gate-card, .hud > *, #panel, #index { zoom: 1.35; }
 }
 

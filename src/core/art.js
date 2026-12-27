@@ -5,7 +5,7 @@ import { FILE, LAMP_THROW, LITE, SPOTS } from '../config.js';
 const pic = (img) => ({ img });
 const portrait = (n) => pic(`assets/about/about-0${n}.webp`);
 const PLUGIN = pic('assets/lapseit-icon.png');
-export const BAGS = { photos: [2.95, 2.6], store: [1.95, 2.75] };
+export const BAGS = { photos: [2.95, 2.6], store: [1.46, 2.06] };
 
 // The same for every visitor, so they are drawn once, by us, and shipped as
 // files in src/baked. After changing one: `npm run dev`, then open /?bake

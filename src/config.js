@@ -1,6 +1,12 @@
 // Layout and tuning. Units are "board units": the cork is 16.4 wide.
 
-export const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// The layout launcher (/?debug): open on the dev server, and on the live site
+// only in a tab where the admin password has been entered. Saving is checked again
+// by the server.
+export const DEBUG = new URLSearchParams(location.search).has('debug')
+  && (import.meta.env.DEV || Boolean(sessionStorage.getItem('dheeman_admin_pwd')));
+// The launcher needs a still board, so it counts as reduced motion
+export const REDUCED = DEBUG || matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
 // Held in the hand. A laptop with a touch screen is not, whatever its sensors say
 export const PHONE = TOUCH && !matchMedia('(any-hover: hover)').matches;
@@ -13,7 +19,7 @@ export const WEAK = Boolean(card) && /intel|uhd|iris|vega \d|radeon\(tm\) (graph
 export const LITE = TOUCH || WEAK || innerWidth < 900 || (navigator.hardwareConcurrency || 8) <= 4;
 
 export const BOARD = { w: 16.4, h: 9.4 };
-export const FILE = { w: 2.9, h: 3.8, x: 0, y: 0, z: 0.045 };
+export const FILE = { w: 2.9, h: 3.8, x: 0, y: 0, z: 0.045, scale: 1, rot: -0.018 };
 export const HUB = [0, 2.34, 0.18];
 
 // Where each case photo hangs: [x, y, width, rotation], by position in the project list

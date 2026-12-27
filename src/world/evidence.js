@@ -14,10 +14,10 @@ import { matte } from './material.js';
 export function buildEvidence({ hang }, { projects }, stage) {
   /* background: the city, two cuttings and a palm */
   const flat = (o) => ({ curl: 0.008, ...o });
-  hang(baked('cityMap'), ({ mono: true, curl: 0.003, x: 0.1, y: -0.45, w: 10.6, h: 8.15, z: 0.008, rot: -0.012, pin: null }));
-  hang(baked('newsLocal'), flat({ x: 7.0, y: 1.5, w: 1.95, h: 2.7, z: 0.022, rot: 0.07, pin: 2 }));
-  hang(baked('newsCity'), flat({ x: -7.05, y: 1.1, w: 1.95, h: 2.7, z: 0.022, rot: -0.07, pin: 2 }));
-  const handprint = hang(baked('handprint'), flat({ x: -5.05, y: 0.85, w: 1.55, h: 2.03, z: 0.026, rot: 0.09, pin: 2 }));
+  hang(baked('cityMap'), ({ key: 'map', mono: true, curl: 0.003, x: 0.1, y: -0.45, w: 10.6, h: 8.15, z: 0.008, rot: -0.012, pin: null }));
+  hang(baked('newsLocal'), flat({ key: 'newsLocal', x: 7.0, y: 1.5, w: 1.35, h: 1.87, z: 0.022, rot: 0.07, pin: 2 }));
+  hang(baked('newsCity'), flat({ key: 'newsCity', x: -7.05, y: 1.1, w: 1.35, h: 1.87, z: 0.022, rot: -0.07, pin: 2 }));
+  const handprint = hang(baked('handprint'), flat({ key: 'handprint', x: -5.05, y: 0.95, w: 1.05, h: 1.38, z: 0.026, rot: 0.09, pin: 2 }));
 
   /* case photographs */
   const cases = projects.map((p, i) => {
@@ -26,14 +26,14 @@ export function buildEvidence({ hang }, { projects }, stage) {
     const h = w * (print.ratio || print.height / print.width);
     const code = `DS-${p.number}`;
     return hang(print, {
-      x, y, w, h, rot, id: `work/${i + 1}`, label: p.title, code, mono: true, pin: i % 3 === 1 ? 2 : 0, clip: i % 5 === 2,
+      key: `case${i + 1}`, x, y, w, h, rot, id: `work/${i + 1}`, label: p.title, code, mono: true, pin: i % 3 === 1 ? 2 : 0, clip: i % 5 === 2,
       material: { roughness: 0.95 }
     });
   });
 
   /* the subject */
   const card = hang(baked('idCard'), {
-    x: -6.0, y: -0.95, w: 2.1, h: 1.33, rot: -0.05, pin: 0, id: 'about', label: 'Personal identification', code: 'ABOUT'
+    key: 'idCard', x: -6.0, y: -0.85, w: 2.4, h: 1.52, rot: -0.05, pin: 0, id: 'about', label: 'Personal identification', code: 'ABOUT'
   });
 
   /* sealed bags: hang() supplies the back sheet, contents go in, film goes on */
@@ -105,7 +105,7 @@ export function buildEvidence({ hang }, { projects }, stage) {
     });
     tl.to(sat(stack[0]), { value: 1 }, dur(0.12));
   }
-  const photos = bag('photos', { x: -5.95, y: -2.98, rot: 0.035, id: 'about', label: 'Photographs of the subject', code: 'ABOUT' }, prints, 0.18, {
+  const photos = bag('photos', { key: 'photos', x: -5.95, y: -2.98, rot: 0.035, id: 'about', label: 'Photographs of the subject', code: 'ABOUT' }, prints, 0.18, {
     key: 9, size: [1.2, 1.42], fill: 0.68, limit: 0.5, next: shuffle,
     onOpen(tl, when) {
       // They gather into a pile on the way up, before they clear the mouth
@@ -128,20 +128,21 @@ export function buildEvidence({ hang }, { projects }, stage) {
   });
 
   const drive = makePenDrive();
-  drive.position.set(0.08, -0.38, 0.086);
+  drive.scale.setScalar(0.75);
+  drive.position.set(0.06, -0.29, 0.086);
   drive.rotation.z = -0.42;
   drive.traverse((o) => { o.userData.item = { id: 'store', held: true }; });
-  const pendrive = bag('store', { x: 5.25, y: 0.15, rot: -0.05, id: 'store', label: 'LAPSE!T v2', code: 'STORE' }, drive, 0.28, {
-    key: 24, size: [0.95, 1.7], fill: 0.66, spin: true
+  const pendrive = bag('store', { key: 'store', x: 5.25, y: 0.15, rot: -0.05, id: 'store', label: 'LAPSE!T v2', code: 'STORE' }, drive, 0.28, {
+    key: 24, size: [0.71, 1.28], fill: 0.66, spin: true
   });
 
   const contact = hang(baked('receipt'), {
-    x: 7.0, y: -2.3, w: 1.7, h: 3.27, rot: -0.045, curl: 0.03, id: 'contact', label: 'Known channels', code: 'CONTACT'
+    key: 'receipt', x: 7.0, y: -2.3, w: 1.85, h: 3.56, rot: -0.045, curl: 0.03, id: 'contact', label: 'Known channels', code: 'CONTACT'
   });
 
   /* two notes, no more */
   for (const [note, x, y, rot] of [['noteWho', -1.45, 2.42, 0.14], ['noteKaun', 1.42, 2.4, -0.11]]) {
-    hang(baked(note), { x, y, w: 0.74, h: 0.74, rot, curl: 0, z: 0.03, pin: null, taped: true });
+    hang(baked(note), { key: note, x, y, w: 0.54, h: 0.54, rot, curl: 0, z: 0.03, pin: null, taped: true });
   }
 
   return {

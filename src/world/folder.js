@@ -11,7 +11,6 @@ import { FILE, dur } from '../config.js';
 import { matte } from './material.js';
 
 const SHEET = { w: 2.68, h: 3.6 };
-const REST_TILT = -0.018;
 
 // The case file: back board, tab, contents sheet, and a hinged cover.
 export function buildFolder(stage) {
@@ -67,8 +66,17 @@ export function buildFolder(stage) {
   photo.add(clip);
   cover.add(photo);
 
+  // Bound down the spine, so the open file reads as one thing and not two sheets
+  const spine = -FILE.w / 2;
+  add(group, new THREE.BoxGeometry(0.16, FILE.h * 0.98, 0.012), matte({ color: '#3a2a20', roughness: 0.9 }), spine, 0, 0.07);
+  const wire = matte({ color: '#8c8c86', roughness: 0.4 });
+  for (const at of [-0.32, 0, 0.32]) {
+    add(group, new THREE.TorusGeometry(0.12, 0.022, 8, 20, Math.PI), wire, spine, at * FILE.h, 0.072).rotation.x = Math.PI / 2;
+  }
+
   group.position.set(FILE.x, FILE.y, FILE.z);
-  group.rotation.z = REST_TILT;
+  group.rotation.z = FILE.rot;
+  group.scale.setScalar(FILE.scale);
   stage.scene.add(group);
 
   cover.userData.item = { id: 'file', label: 'Open the file', code: 'DS-2026', isFile: true };
@@ -81,7 +89,7 @@ export function buildFolder(stage) {
     if (i >= 0) marker.position.y = SHEET.h * (0.5 - T.INDEX_TOP - (i + 0.5) * T.INDEX_ROW);
   }
   return {
-    pickables: [cover, sheet], markRow,
+    group, pickables: [cover, sheet], markRow,
     isOpen: () => open,
     isMoving: () => Boolean(motion?.isActive()),
     rowAt(uv) {
@@ -99,7 +107,7 @@ export function buildFolder(stage) {
     // `spread`: room for both pages. Without it the file stays where it hangs
     // and the cover swings out of view
     set(next, spread) {
-      const x = next && spread ? FILE.w / 2 : FILE.x;
+      const x = next && spread ? (FILE.w / 2) * FILE.scale : FILE.x;
       if (next === open) {
         if (open && !motion?.isActive()) group.position.x = x;
         return;
@@ -112,7 +120,7 @@ export function buildFolder(stage) {
       gsap.killTweensOf([group.position, group.rotation, hinge.rotation]);
       motion = gsap.timeline({ defaults: { overwrite: true } })
         .to(group.position, { x, z: open ? 1.3 : FILE.z, duration: dur(d), ease: 'power3.inOut' }, 0)
-        .to(group.rotation, { x: 0, z: open ? 0 : REST_TILT, duration: dur(d) }, 0)
+        .to(group.rotation, { x: 0, z: open ? 0 : FILE.rot, duration: dur(d) }, 0)
         .to(label.material, { emissiveIntensity: 0, duration: dur(0.3) }, 0)
         .to(hinge.rotation, { y: open ? -Math.PI + 0.05 : 0, duration: dur(d), ease: 'power2.inOut' }, open ? dur(0.25) : 0);
     }

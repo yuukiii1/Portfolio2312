@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'dheeman_portfolio_data_v2';
   const SESSION_PWD_KEY = 'dheeman_admin_pwd';
+  const DIRTY_KEY = 'dheeman_portfolio_unpublished';
 
   let cloudPassword = sessionStorage.getItem(SESSION_PWD_KEY) || '';
   let cloudConnected = false;
@@ -18,45 +19,14 @@
   const countProjects = document.getElementById('count-projects');
 
   /* ==================== LOAD / SAVE ==================== */
-  async function loadData() {
-    let base = null;
-    try {
-      const res = await fetch('data.json', { cache: 'no-store' });
-      if (res.ok) base = await res.json();
-    } catch {
-      // Fallback when opened via file:// without a local server
-    }
-
-    const localRaw = localStorage.getItem(STORAGE_KEY);
-    const localData = localRaw ? JSON.parse(localRaw) : null;
-
-    state = {
-      settings: localData?.settings || base?.settings || {
-        name: 'DHEEMAN SHRIVASTAV',
-        location: 'JPR/DEL, IN',
-        commissionOpen: true,
-        resumeUrl: 'Dheeman_Resume+COV_2026.pdf',
-        age: '23',
-        sex: 'MALE',
-        bio: '',
-        email: 'hello@dheemanshrivastav.com',
-        behanceUrl: 'https://www.behance.net/dheeemannn'
-      },
-      projects: localData?.projects || base?.projects || []
-    };
-
-    if (localData) {
-      setBadge('LOCAL DRAFT', true);
-    } else {
-      setBadge('SYNCED', false);
-    }
-
-    renderAll();
-  }
-
   function persist(markDirty = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    if (markDirty) setBadge('LOCAL DRAFT', true);
+    if (markDirty) {
+      localStorage.setItem(DIRTY_KEY, '1');
+      setBadge('LOCAL DRAFT', true);
+    } else {
+      localStorage.removeItem(DIRTY_KEY);
+    }
     updateCounts();
   }
 
@@ -363,12 +333,6 @@
     reader.readAsText(file);
   });
 
-  document.getElementById('reset-btn')?.addEventListener('click', () => {
-    if (!confirm('Discard local browser draft and reload from hosted data.json?')) return;
-    localStorage.removeItem(STORAGE_KEY);
-    loadData();
-  });
-
   /* ==================== HELPERS ==================== */
   function escapeHtml(str) {
     return String(str ?? '')
@@ -397,12 +361,20 @@
     cloudPassword = pwd;
     cloudConnected = true;
     sessionStorage.setItem(SESSION_PWD_KEY, pwd);
-    state = {
-      settings: data.settings || {},
-      projects: Array.isArray(data.projects) ? data.projects : []
-    };
-    persist(false);
-    setBadge('LIVE SYNCED', false);
+    // Edits not yet published outlive a reload; Sync and Reset discard them
+    const draft = localStorage.getItem(DIRTY_KEY) && localStorage.getItem(STORAGE_KEY);
+    if (draft) {
+      state = JSON.parse(draft);
+      setBadge('LOCAL DRAFT', true);
+      updateCounts();
+    } else {
+      state = {
+        settings: data.settings || {},
+        projects: Array.isArray(data.projects) ? data.projects : []
+      };
+      persist(false);
+      setBadge('LIVE SYNCED', false);
+    }
     if (authGate) authGate.hidden = true;
     if (adminApp) adminApp.hidden = false;
     document.title = 'Admin / CRM — Dheeman Shrivastav';
@@ -443,6 +415,7 @@
       return;
     }
     setBadge('PUBLISHING...', true);
+    const sent = JSON.stringify(state);
     try {
       const res = await fetch('/api/admin', {
         method: 'PUT',
@@ -450,7 +423,7 @@
           'Content-Type': 'application/json',
           'x-admin-password': cloudPassword
         },
-        body: JSON.stringify(state)
+        body: sent
       });
       if (!res.ok) {
         if (res.status === 401) {
@@ -462,6 +435,9 @@
         const reason = err.details ? `${err.error}: ${err.details}` : err.error;
         throw new Error(reason || `HTTP ${res.status}`);
       }
+      // Anything typed while it was being sent is still unpublished
+      if (JSON.stringify(state) !== sent) return setBadge('LOCAL DRAFT', true);
+      localStorage.removeItem(DIRTY_KEY);
       setBadge('LIVE SYNCED', false);
     } catch (err) {
       setBadge('PUBLISH ERROR', true);
@@ -496,20 +472,25 @@
     }
   });
 
-  cloudLoginBtn?.addEventListener('click', async () => {
+  async function pullLive() {
     if (!cloudConnected || !cloudPassword) {
       lockAdmin();
       return;
     }
+    if (localStorage.getItem(DIRTY_KEY) && !confirm('Discard unpublished edits and load the live site data?')) return;
     setBadge('SYNCING...', true);
     try {
       const data = await fetchCloudAdminData(cloudPassword);
+      localStorage.removeItem(DIRTY_KEY);
       unlockAdmin(cloudPassword, data);
     } catch (err) {
       setBadge('AUTH ERROR', true);
       alert(`Sync failed: ${err.message}`);
     }
-  });
+  }
+
+  cloudLoginBtn?.addEventListener('click', pullLive);
+  document.getElementById('reset-btn')?.addEventListener('click', pullLive);
 
   publishLiveBtn?.addEventListener('click', publishToCloud);
   lockBtn?.addEventListener('click', lockAdmin);

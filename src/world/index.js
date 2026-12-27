@@ -179,7 +179,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       rig.to(rig.home(), d);
     } else if (id === 'file') {
       // Both pages side by side, or on a tall screen only the one with the list
-      const f = rig.frame(0, FILE.y, FILE.w * (rig.isWide() ? 2 : 1), FILE.h, inset, rig.isWide() ? 1.16 : 1.12);
+      const f = rig.frame(0, FILE.y, FILE.w * FILE.scale * (rig.isWide() ? 2 : 1), FILE.h * FILE.scale, inset, rig.isWide() ? 1.16 : 1.12);
       rig.to({ ...f, z: f.z + 1.3 }, d);
     } else if (id === 'work') {
       rig.to(rig.frame(0, 0.5, 13.2, 9.4, inset, 1), d);
@@ -206,6 +206,16 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       it.lit = on;
       gsap.to(it.sat, { value: on, duration: dur(on ? 0.4 : 0.7), ease: 'power2.out', overwrite: true });
     }
+  }
+
+  // Closes in on what the visitor slip is describing: a photograph, the file,
+  // a sheet to drag. Anything else, or null, is the whole board
+  function tour(step, inset) {
+    const sheet = [evidence.cases[0], null, evidence.cases[5] || evidence.cases.at(-1)][step];
+    if (step === 1) return rig.to(rig.frame(FILE.x, FILE.y, FILE.w * FILE.scale, FILE.h * FILE.scale, inset, 1.25), 1.2);
+    if (!sheet) return rig.to(rig.home(), 1.2);
+    const { x, y } = sheet.group.position;
+    rig.to(rig.frame(x, y, sheet.w, sheet.h, inset, 1.6), 1.2);
   }
 
   // Swing the lamp to one print without moving the camera
@@ -356,7 +366,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       const k = (0.13 - o.z) / v.z;
       strings.brush(o.x + v.x * k, o.y + v.y * k);
     },
-    inspector, nextRoom, rig, light,
+    inspector, nextRoom, rig, light, tour, parts: hanger.items,
     relight: (d) => light.to(lampFor(current), d), strings, folder, stage, focus, point, pick, hover, stamp,
     raise: (it) => { it.home.z = raised += 0.002; },
     drag(it, dx, dy) {

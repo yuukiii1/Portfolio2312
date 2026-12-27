@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { defineConfig, normalizePath } from 'vite';
 import https from '@vitejs/plugin-basic-ssl';
+import { validLayout } from './api/_layout.js';
 
 // Rapier's portable build carries its engine as text inside the script, a third
 // bigger and slow to start. Ship it as the file it is: browsers compile that
@@ -35,6 +36,32 @@ function saveBaked() {
         res.end();
       });
     }
+  };
+}
+
+// Writes what the layout launcher (/?debug) has moved. Development only.
+function saveLayout() {
+  return {
+    name: 'save-layout',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__layout', async (req, res) => {
+        // A JSON content type cannot be sent by another site without permission
+        if (req.method !== 'POST' || req.headers['content-type'] !== 'application/json') return res.writeHead(400).end();
+        let body = '';
+        for await (const part of req) body += part;
+        try {
+          const layout = JSON.parse(body);
+          if (!validLayout(layout)) return res.writeHead(400).end();
+          writeFileSync('src/layout.json', `${JSON.stringify(layout, null, 2)}\n`);
+          res.end();
+        } catch {
+          res.writeHead(400).end();
+        }
+      });
+    },
+    // The page has already moved the part; reloading it would only interrupt
+    handleHotUpdate: ({ file }) => (normalizePath(file).endsWith('/src/layout.json') ? [] : undefined)
   };
 }
 
@@ -97,7 +124,7 @@ function headStart() {
 // be https: browsers keep motion sensors from plain http pages. It keeps its own
 // cache so it can run beside `npm run dev`.
 export default defineConfig(({ mode }) => ({
-  plugins: [realWasm(), headStart(), ...(mode === 'phone' ? [] : [saveBaked()]), ...(mode === 'phone' ? [https()] : [])],
+  plugins: [realWasm(), headStart(), ...(mode === 'phone' ? [] : [saveBaked(), saveLayout()]), ...(mode === 'phone' ? [https()] : [])],
   cacheDir: mode === 'phone' ? 'node_modules/.vite-phone' : 'node_modules/.vite',
   server: {
     open: false,

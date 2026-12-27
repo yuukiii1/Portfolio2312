@@ -6,6 +6,7 @@ import { baked } from '../core/bake.js';
 import { toTexture } from '../core/assets.js';
 import { paperRelief, printMaterial } from './surface.js';
 import { matte, shiny } from './material.js';
+import { layout } from '../core/layout.js';
 
 // A sheet pinned at the top: the free corners lift off the board
 export function paperGeo(w, h, curl) {
@@ -65,7 +66,10 @@ export function createHanger(scene) {
   let top = 0.034; // flat on the cork; order only decides who overlaps
   const nextZ = () => (top += 0.0016);
 
-  function hang(source, { x, y, w, h, rot = 0, z, curl = 0.026, pin = 0, clip = false, id = null, label = '', code = '', plain = false, mono = false, taped = false, pinX = 0, material = {} }) {
+  function hang(source, { key, x, y, w, h, rot = 0, z, curl = 0.026, pin = 0, clip = false, id = null, label = '', code = '', plain = false, mono = false, taped = false, pinX = 0, material = {} }) {
+    const base = { x, y, rot, scale: 1 };
+    ({ x, y, rot } = { x, y, rot, ...layout[key] });
+    const size = layout[key]?.scale ?? 1;
     const group = new THREE.Group();
     const surface = sheetMaterial(source, { relief: !plain && [w, h], mono, ...material });
     const mesh = new THREE.Mesh(paperGeo(w, h, curl), surface);
@@ -92,8 +96,9 @@ export function createHanger(scene) {
     }
     group.position.set(x, y, z ?? nextZ());
     group.rotation.z = rot;
+    group.scale.setScalar(size);
     scene.add(group);
-    const item = { id, label, code, group, mesh, w, h, pinX, swings: pin !== null, sat: surface.userData.sat, home: { x, y, z: group.position.z } };
+    const item = { key, base, id, label, code, group, mesh, w: w * size, h: h * size, pinX: pinX * size, swings: pin !== null, sat: surface.userData.sat, home: { x, y, z: group.position.z } };
     items.push(item);
     mesh.userData.item = item;
     if (id) pickables.push(mesh);

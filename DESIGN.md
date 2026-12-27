@@ -52,6 +52,8 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
   button, link or heading.
 - Case photographs, the photo pile and the map are black and white. Colour comes
   back only on the thing being looked at (hovered, opened, or front of the pile).
+  The work contact sheet and the case report show covers in their own colours. Keep the
+  sheet small and beside the board: it is a register to scan, not a gallery wall.
 - Newsprint is washed out: lifted ink, tide lines, no strong blacks.
 - Flat colour in the page CSS. No gradients. ✓ Light and shadow come from the lamp.
 
@@ -99,8 +101,8 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
   in a heap, eyes following (`collapse.js`): bones only, nothing breaks off. Any input turns the camera back,
   faster than it left. `src/motion/idle.js` is the only idle timer. It never runs over
   an open document, menu or animation, or under reduced motion.
-- Page text is there when the paper arrives. It never fades or slides in.
-- Page controls change instantly. ✓
+- Whatever appears fades in, briefly (`src/ui/transitions.js`). Opacity only, from script;
+  no CSS `transition` or `animation`. ✓ Nothing waits on a fade, and reduced motion cuts.
 - Honour reduced motion: cut, don't animate.
 
 ## Words
@@ -108,8 +110,9 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - Plain and short. Say what a thing does: `Copy email`, `Buy now, Rs. 185`.
 - Stamps and labels state real facts from `data.json`. No invented numbers,
   clients, quotes, process or outcomes.
-- The splash button says `Explore this file`. The splash shows on every visit to
-  the front page; links to a section skip it.
+- The splash leads with `See the work`, then `Explore this file` (opening shot and the
+  visitor slip every time, `src/ui/tutorial.js`) and `Skip tutorial`. The splash shows on every visit
+  to the front page; links to a section skip it.
 - The map is Jaipur, from OpenStreetMap. Its credit stays on the map and in the index.
 - Sticky notes are taped flat to the board and cast no shadow.
 - The room is empty but for the board, the lamp, its switch and the door

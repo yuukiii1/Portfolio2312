@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 // Original placeholder used for every project; swapped for the real cover when
-// saved admin data still points at it.
+// saved admin data still points at it. Covers 01-10 ship with the site.
 const PLACEHOLDER = 'assets/stamp-texture.jpg';
 
 // The house fonts have no rupee, alpha or middle dot. Spell them instead of
@@ -23,10 +23,10 @@ export async function loadData() {
   if (import.meta.env.PROD) data = await Promise.race([window.siteData, new Promise((r) => { setTimeout(r, 4000); })]);
   if (!data?.projects?.length) data = await get('data.json');
   for (const p of data.projects) {
-    if (!p.image || p.image === PLACEHOLDER) p.image = `assets/covers/${p.number}.jpg`;
+    if (!p.image || p.image === PLACEHOLDER) p.image = +p.number <= 10 ? `assets/covers/${p.number}.jpg` : PLACEHOLDER;
     p.image = p.image.replace(/^(assets\/covers\/\d+)\.jpg$/, '$1.webp');
   }
-  return { settings: spellAll(data.settings), projects: data.projects.map(spellAll) };
+  return { settings: spellAll(data.settings), projects: data.projects.map(spellAll), layout: data.layout };
 }
 
 export function loadFonts() {

@@ -9,10 +9,13 @@ import { createIdleManager } from './motion/idle.js';
 import { createShortCircuit } from './motion/shortcircuit.js';
 import { createLoader } from './ui/loader.js';
 import { createPanel } from './ui/panel.js';
+import { createTutorial } from './ui/tutorial.js';
+import { watchTransitions } from './ui/transitions.js';
 import { ambience, sfx } from './ui/ambience.js';
 import { bindInput } from './ui/input.js';
 import { tearElement } from './world/torn.js';
-import { LITE, PHONE, REDUCED, TOUCH, dur, gl } from './config.js';
+import { DEBUG, LITE, PHONE, REDUCED, TOUCH, dur, gl } from './config.js';
+import { useLayout } from './core/layout.js';
 
 const $ = (s) => document.querySelector(s);
 const STAMPS = ['ARCHIVED', 'CONFIDENTIAL', 'DS *', 'HIRE ME', 'IK YOU ARE ENJOYING IT', 'BHENCH*D', 'TMKC LAWDE BAS KAR'];
@@ -27,6 +30,7 @@ const data = await loadData().catch((err) => {
   loader.fail('The file did not arrive. Check your connection and refresh.');
   throw err;
 });
+useLayout(data.layout);
 const count = data.projects.length;
 let world = null;
 let panel = null;
@@ -55,6 +59,7 @@ function render(d) {
   document.body.dataset.view = view.split('/')[0];
   $('#index').hidden = true;
   $('#index-toggle').setAttribute('aria-expanded', 'false');
+  if (view !== 'home') tour.close();
   const bare = view === 'home' || (view === 'file' && world);
   if (bare) panel.hide();
   else panel.show(view);
@@ -89,6 +94,7 @@ $('#back').addEventListener('click', back);
 // One step back: close the index, or return to the board
 function back() {
   if (!$('#index').hidden) $('#index-toggle').click();
+  else if (tour.open) tour.close();
   else go('home');
 }
 
@@ -161,7 +167,24 @@ document.addEventListener('click', (e) => {
 }, true);
 
 /* ---------- start ---------- */
-for (const [sel, amp, rim] of [['#panel', 13, 9], ['#index', 9, 6], ['#tip', 5, 3], ['#cue', 7, 5], ['.hud .btn', 5, 3]]) {
+// Each step shows the thing itself: the camera closes in, or the index opens
+watchTransitions();
+const tour = createTutorial((step, card) => {
+  const listed = step === 3;
+  $('#index').hidden = !listed;
+  $('#index-toggle').setAttribute('aria-expanded', String(listed));
+  // Leaving the board already sends the camera where it is going
+  if (view !== 'home') return;
+  // Keep the subject above the slip
+  world?.tour(step, step === null ? {} : { bottom: Math.min(innerHeight - card.offsetTop, innerHeight * 0.6) });
+});
+$('#how').addEventListener('click', () => {
+  $('#index-toggle').click();
+  if (view === 'home') return tour.start();
+  addEventListener('hashchange', () => tour.start(), { once: true });
+  go('home');
+});
+for (const [sel, amp, rim] of [['#panel', 13, 9], ['#index', 9, 6], ['#tip', 5, 3], ['#tour', 7, 5], ['#cue', 7, 5], ['.hud .btn', 5, 3]]) {
   document.querySelectorAll(sel).forEach((el) => tearElement(el, amp, rim));
 }
 
@@ -177,17 +200,22 @@ const gate = $('#gate');
 let roomReady;
 const room = new Promise((done) => { roomReady = done; });
 let asked = false;
-async function begin(cut) {
+let skipped = false; // chose to go without the slip
+async function begin(cut, work = false) {
   if (entered || asked) return;
   asked = true;
-  $('#enter').textContent = 'Opening the room';
+  skipped = DEBUG || work || window.wish === 'skip';
+  if (work) history.replaceState(null, '', '#work');
+  $(work ? '#see-work' : '#enter').textContent = 'Opening the room';
   await room;
   await Promise.race([sharp, new Promise((done) => { setTimeout(done, 1500); })]);
   enter(cut);
 }
 $('#enter').addEventListener('click', () => begin(REDUCED));
-$('#skip').addEventListener('click', () => begin(true));
-if (window.wish) begin(window.wish === 'skip' || REDUCED); // tapped before this script had arrived
+$('#skip').addEventListener('click', () => { window.wish = 'skip'; begin(true); });
+$('#see-work').addEventListener('click', () => begin(true, true));
+// Tapped before this script had arrived
+if (window.wish) begin(window.wish !== 'enter' || REDUCED, window.wish === 'see-work');
 let intro = null;
 let sharp = null; // settles when every thumbnail has been replaced
 try {
@@ -209,18 +237,19 @@ function enter(cut) {
     // The rest arrives behind the visitor's back, once the opening shot is over
     const settle = () => {
       if (intro.isRunning()) return setTimeout(settle, 500);
-      world.wakePaper();
+      if (!DEBUG) world.wakePaper(); // swinging paper would fight the launcher
       world.buildAway().catch((err) => console.warn('Next room unavailable', err));
     };
     setTimeout(settle, LITE ? 3000 : 1500);
-    createShortCircuit(world, () => view === 'home' && lampOn && !document.body.classList.contains('is-night') && $('#index').hidden
+    // Nothing happens on its own while parts are being placed
+    if (!DEBUG) createShortCircuit(world, () => view === 'home' && !tour.open && lampOn && !document.body.classList.contains('is-night') && $('#index').hidden
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving() && world.rig.look.turn < 0.01, () => {
       if (!lampOn) return;
       cue(true);
       toggleLamp(true);
     });
     // Never while something is open, moving, or in the visitor's hand
-    createIdleManager(world, () => (view === 'home' || view === 'file') && $('#index').hidden
+    if (!DEBUG) createIdleManager(world, () => (view === 'home' || view === 'file') && !tour.open && $('#index').hidden
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving(), (kind) => {
       ambience.nextRoom(kind !== null);
       sfx(kind !== null ? 'riseIn' : 'riseOut', { volume: 0.6, rate: 0.85 });
@@ -240,6 +269,11 @@ function enter(cut) {
   if (cut) intro?.cut();
   else {
     intro?.reveal();
+  }
+  // Somebody who pressed Explore gets the slip once the camera has arrived
+  if (world && asked && !skipped) {
+    const offer = () => (intro.isRunning() ? setTimeout(offer, 300) : tour.start());
+    offer();
   }
 }
 
@@ -276,7 +310,11 @@ if (world) {
   addEventListener('resize', () => {
     world.stage.resize();
     clearTimeout(settle);
-    settle = setTimeout(() => entered && world.focus(view, ['home', 'file'].includes(view) ? {} : panel.inset(), 0.5), 150);
+    settle = setTimeout(() => {
+      if (!entered) return;
+      world.focus(view, ['home', 'file'].includes(view) ? {} : panel.inset(), 0.5);
+      if (tour.open) tour.refresh();
+    }, 150);
   });
   gyro = phone && (await phone).createGyro(world.rig, () => {
     $('#gyro').lastChild.textContent = gyro.isOn() ? 'Stop exploring' : 'Explore the room';
@@ -315,3 +353,12 @@ await loader.leave(() => {
 sharp = world?.sharpen();
 roomReady();
 if (parse() !== 'home') enter(true); // the address changed while it was leaving
+if (DEBUG && world) {
+  // Live, the stored password has to be the real one
+  const password = sessionStorage.getItem('dheeman_admin_pwd');
+  const allowed = import.meta.env.DEV || (await fetch('/api/admin', { headers: { 'x-admin-password': password }, cache: 'no-store' }).catch(() => null))?.ok;
+  if (allowed) {
+    await begin(true);
+    (await import('./ui/debug.js')).createDebug(world);
+  }
+}

@@ -14,10 +14,10 @@
   <script>
     // A tap on the form counts even if the site's own script is still on its way
     addEventListener('click', (e) => {
-      const b = window.wish ? null : e.target.closest?.('#enter, #skip');
+      const b = window.wish ? null : e.target.closest?.('#enter, #skip, #see-work');
       if (!b) return;
       window.wish = b.id;
-      document.querySelector('#enter').textContent = 'Opening the room';
+      document.querySelector(b.id === 'see-work' ? '#see-work' : '#enter').textContent = 'Opening the room';
     });
   </script>
   <script>window.siteData = %PROD% && fetch('/api/portfolio').then((r) => (r.ok ? r.json() : null)).catch(() => null);</script>
@@ -54,9 +54,10 @@
           <div class="full"><dt>Right thumb</dt><dd id="load-text" role="status" aria-live="off">Rolling 0%</dd></div>
         </dl>
       </div>
-      <button id="enter" class="btn btn-main" type="button">Explore this file</button>
+      <button id="see-work" class="btn btn-main" type="button">See the work</button>
       <div class="gate-row">
-        <button id="skip" class="btn" type="button">Skip intro</button>
+        <button id="enter" class="btn" type="button">Explore this file</button>
+        <button id="skip" class="btn" type="button">Skip tutorial</button>
       </div>
     </div>
   </div>
@@ -76,6 +77,7 @@
     <a href="#about">About</a>
     <a href="#contact">Contact</a>
     <a href="#store">Store</a>
+    <button id="how" type="button">How to use this</button>
     <button id="lamp" type="button">Turn lamp off</button>
     <a id="resume" href="/Dheeman_Resume+COV_2026.pdf" download>Resume (PDF)</a>
     <a class="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Map: OpenStreetMap contributors</a>
@@ -93,6 +95,14 @@
       <span class="commission" data-commission></span>
     </span>
   </footer>
+  <aside id="tour" aria-labelledby="tour-no" hidden>
+    <p id="tour-no"></p>
+    <p id="tour-text" aria-live="polite"></p>
+    <div>
+      <button id="tour-next" class="btn btn-main" type="button">Next</button>
+      <button id="tour-close" class="btn" type="button">Skip tutorial</button>
+    </div>
+  </aside>
   <p id="pad-help">A select / B back / X night vision / Y index / LB RB next / Right stick turn</p>
   <div id="camcorder" aria-hidden="true"><span>REC</span><span id="tape-time">0:00:00</span></div>
   <div id="crosshair" aria-hidden="true"></div>

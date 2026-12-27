@@ -1,10 +1,10 @@
-import { list, put } from '@vercel/blob';
+import { put } from '@vercel/blob';
 import { dangerouslyDeleteByTag } from '@vercel/functions';
 import { timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-
-const BLOB_PATH = 'site-data.json';
+import { BLOB_PATH, readBlobData } from './_blob.js';
+import { validLayout } from './_layout.js';
 
 function checkPassword(req) {
   const configured = process.env.ADMIN_PASSWORD;
@@ -34,25 +34,6 @@ async function readFallbackData() {
   }
 }
 
-async function readBlobData() {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
-  try {
-    const { blobs } = await list({ prefix: BLOB_PATH, limit: 1 });
-    const match = blobs.find((b) => b.pathname === BLOB_PATH) || blobs[0];
-    if (!match) return null;
-    const res = await fetch(match.url, {
-      headers: {
-        Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}`
-      },
-      cache: 'no-store'
-    });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  }
-}
-
 export default async function handler(req, res) {
   const auth = checkPassword(req);
   if (!auth.ok) {
@@ -65,11 +46,13 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'no-store');
       return res.status(200).json({
         settings: data.settings || {},
-        projects: Array.isArray(data.projects) ? data.projects : []
+        projects: Array.isArray(data.projects) ? data.projects : [],
+        layout: data.layout || {}
       });
     } catch (err) {
-      return res.status(500).json({
-        error: 'Failed to read admin data',
+      // No fallback here: publishing over old data would erase the live copy
+      return res.status(503).json({
+        error: 'Could not read the live data. Nothing was loaded; try again later.',
         details: err?.message
       });
     }
@@ -94,13 +77,19 @@ export default async function handler(req, res) {
     if (!payload || !Array.isArray(payload.projects)) {
       return res.status(400).json({ error: 'Invalid payload: projects array required.' });
     }
+    if (payload.layout !== undefined && !validLayout(payload.layout)) {
+      return res.status(400).json({ error: 'Invalid layout.' });
+    }
 
     try {
+      // The admin page does not send the layout; publishing from it keeps it
+      const layout = payload.layout ?? (await readBlobData())?.layout ?? {};
       await put(
         BLOB_PATH,
         JSON.stringify({
           settings: payload.settings || {},
-          projects: payload.projects
+          projects: payload.projects,
+          layout
         }),
         {
           access: 'private',
@@ -111,7 +100,7 @@ export default async function handler(req, res) {
       );
 
       // Drop the copies held at the edge so the next visitor gets this version.
-      // If it fails they expire by themselves within a minute or so.
+      // If it fails they expire by themselves within an hour.
       await dangerouslyDeleteByTag('site-data').catch((err) => console.warn('Cache not cleared', err));
 
       return res.status(200).json({ ok: true, savedAt: new Date().toISOString() });

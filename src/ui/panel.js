@@ -47,6 +47,11 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.href = `#work/${i + 1}`;
+    const shot = new Image();
+    shot.loading = 'lazy';
+    shot.src = p.image;
+    shot.alt = '';
+    a.append(shot);
     for (const [cls, text] of [['no', `DS-${p.number}`], ['name', p.title], ['meta', `${p.category}, ${p.year}`]]) {
       const s = document.createElement('span');
       s.className = cls;

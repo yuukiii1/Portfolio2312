@@ -22,7 +22,7 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
 
   const mat = matte({ color: '#a3201a', roughness: 0.8 });
   const end = (item) => item
-    ? new THREE.Vector3(item.pinX, item.h / 2 - 0.1, 0.12).applyEuler(item.group.rotation).add(item.group.position)
+    ? new THREE.Vector3(item.pinX, item.h / 2 - 0.1 * item.group.scale.y, 0.12).applyEuler(item.group.rotation).add(item.group.position)
     : new THREE.Vector3(...HUB);
 
   const named = { hub: null, card, contact, store };
