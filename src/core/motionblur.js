@@ -1,10 +1,8 @@
 import { Matrix4, Uniform } from 'three';
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing';
 
-const SHUTTER = 1 / 100; // how long the film is exposed, whatever the frame rate
+const SHUTTER = 1 / 100;
 
-// Blur from camera movement. Depth tells each pixel where it was last frame, so
-// near things smear more than far ones and a still camera stays sharp.
 export class MotionBlurEffect extends Effect {
   constructor(camera, samples) {
     super('MotionBlurEffect', `

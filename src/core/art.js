@@ -1,14 +1,11 @@
 import { FILE, LAMP_THROW, LITE, SPOTS } from '../config.js';
 
-// Every drawn surface, as [function in textures.js, ...arguments]. A picture is
-// named with { img } and fetched by whoever does the drawing.
 const pic = (img) => ({ img });
 const portrait = (n) => pic(`assets/about/about-0${n}.webp`);
 const PLUGIN = pic('assets/lapseit-icon.png');
+// list of the pre baked pictures
 export const BAGS = { photos: [2.95, 2.6], store: [1.46, 2.06] };
 
-// The same for every visitor, so they are drawn once, by us, and shipped as
-// files in src/baked. After changing one: `npm run dev`, then open /?bake
 export const BOARD_ART = {
   cork: ['cork'], brick: ['brick'], planks: ['planks'], wood: ['wood'], paperHeight: ['paperHeight'],
   lampThrow: ['lampThrow', ...LAMP_THROW], enamel: ['enamel'], lampGlow: ['lampGlow'], braid: ['braid'],
@@ -23,9 +20,7 @@ export const BOARD_ART = {
   fileBack: ['manilaBlank', FILE.w, FILE.h], fileTab: ['manilaBlank', 0.98, 0.42], filePage: ['manilaBlank', 2.76, 3.72, '#d5cab0'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`photo${n}`, ['polaroid', portrait(n), 1.6]]))
 };
-// The page's own paper; the browser fetches it with the stylesheet
 export const PAGE_ART = { paperShade: ['paperShade'] };
-// Only seen by somebody who stays, so only fetched for somebody who has
 export const AWAY_ART = {
   tiles: ['tiles'], doorFace: ['doorFace'], wiredGlass: ['wiredGlass'], hemp: ['hemp'], fur: ['fur'],
   steel: ['metal', '#85857f', '#5b3a22'], brass: ['metal', '#8f6d31', '#3d4a35'],
@@ -34,17 +29,13 @@ export const AWAY_ART = {
   handRed: ['handprint', [112, 10, 6]]
 };
 
-// More projects than there are places: scatter the rest, the same way each time
 export function spotFor(i) {
   const at = (n) => (((i + 1) * n) % 1) * 2 - 1;
   return SPOTS[i] || [at(0.618) * 7, at(0.755) * 4, 1.5, at(0.317) * 0.1];
 }
 
-// Phones print the shipped covers from a smaller copy; the case report itself
-// still opens the full one
 const cover = (src) => pic(LITE ? src.replace(/^assets\/covers\/(\d+\.webp)$/, 'assets/covers/lite/$1') : src);
 
-// What the admin page can change: drawn in the visitor's browser
 export function sheetArt({ settings, projects }) {
   const count = projects.length;
   const jobs = projects.map((p) => p.description).join(' ');

@@ -10,8 +10,6 @@ import { matte, shiny } from './material.js';
 
 const TILT = 0.6;
 
-// The box on the conduit works the lamp. Its neon comes on when the lamp goes
-// off, as real ones do, so the switch can be found in the dark.
 export function makeSwitch(scene) {
   const g = new THREE.Group();
   g.position.set(10.3, -1.2, 0);
@@ -45,21 +43,16 @@ export function makeSwitch(scene) {
   add(new THREE.LatheGeometry([[0.035, 0], [0.04, 0.12], [0.062, 0.27], [0.055, 0.32], [0, 0.34]].map((p) => new THREE.Vector2(...p)), 24).rotateX(Math.PI / 2), steel, 0, 0, 0, lever);
   const neon = new THREE.MeshBasicMaterial({ color: '#2a0805' });
   add(new THREE.SphereGeometry(0.05, 20, 12), neon, 0, 0.2, 0.04);
-  // Easier to hit than the box itself
   const target = add(new THREE.PlaneGeometry(1.5, 1.9), new THREE.MeshBasicMaterial({ visible: false }), 0, 0, 0.4);
   target.castShadow = false;
   lever.rotation.x = -TILT;
   fuse(lever);
   fuse(g, [lever, target]);
 
-  // A short: molten specks thrown out, a flash on the wall, a burn left behind
-  // Seen only by the camcorder: the edges of the box light up, to say this is what tripped
   const edges = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, depthWrite: false });
   const outline = new THREE.Group();
   {
-    // The twelve edges of the housing, a finger's width proud of it
     const [w, h, front, back, thick] = [0.48, 0.66, 0.07, -0.3, 0.026];
-    // The face is never broken up by the pipe fittings in front of it
     const face = edges.clone();
     face.depthTest = false;
     face.color = edges.color;
@@ -115,7 +108,6 @@ export function makeSwitch(scene) {
   return {
     pickables: [target],
     warm(on) { sparks.visible = flash.visible = burn.visible = outline.visible = on; },
-    // Rings the box until the lamp is back. A slow swell, never a blink
     mark(on) {
       if (on === marked) return;
       marked = on;
@@ -128,7 +120,6 @@ export function makeSwitch(scene) {
       } });
       return tl;
     },
-    // Three bursts, half a second apart
     short: () => gsap.timeline().add(() => burst(18), 0).add(() => burst(12), 0.78).add(() => burst(24), 1.36),
     tick(_, dt) {
       if (!sparks.visible) return;
@@ -143,7 +134,6 @@ export function makeSwitch(scene) {
           b.x += b.vx * dt;
           b.y += b.vy * dt;
         }
-        // A streak as long as the speck travels in a frame of film
         const l = Math.hypot(b.vx, b.vy) || 1;
         const [nx, ny] = [(-b.vy / l) * 0.014, (b.vx / l) * 0.014];
         const hot = on ? (b.life / b.of) * 7 : 0;

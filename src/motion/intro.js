@@ -2,13 +2,10 @@ import gsap from 'gsap';
 import shot from './intro-shot.json';
 import { FILE, HOME_LAMP, PHONE, REDUCED } from '../config.js';
 
-// Open the site with ?studio while developing to edit this shot by eye, then
-// export it over intro-shot.json. Studio never ships.
 if (import.meta.env.DEV && new URLSearchParams(location.search).has('studio')) {
   (await import('@theatre/studio')).default.initialize();
 }
 
-// The same shot without Theatre, which is a lot to send a phone for one move
 function player(apply) {
   const { length, tracksByObject: { Shot: { trackData } } } = shot.sheetsById.Opening.sequence;
   const curve = (x1, y1, x2, y2) => (x) => {
@@ -36,16 +33,12 @@ function player(apply) {
   } };
 }
 
-// Two beats: the lamp warms up on the file behind the gate, then the camera
-// pulls back and the thread runs out across the board.
 export function createIntro({ rig, light, strings, stage }) {
   const { pos } = rig;
   const { lamp } = light;
   let warm = null;
   let from = null;
   const board = {};
-  // Fetched while the room is being built. Links that go straight to a section
-  // never play the shot, so they never ask for it.
   let playing = null;
   const apply = (v) => {
     if (!from || !playing) return;
@@ -83,7 +76,7 @@ export function createIntro({ rig, light, strings, stage }) {
       from = { pos: { ...pos }, lamp: { ...lamp } };
       const mine = from;
       Promise.resolve(reel).then((sheet) => {
-        if (from !== mine) return; // cut short while it was loading
+        if (from !== mine) return;
         if (!sheet) return this.cut();
         playing = sheet;
         sheet.sequence.position = 0;
@@ -94,7 +87,6 @@ export function createIntro({ rig, light, strings, stage }) {
         });
       });
     },
-    // Straight to the board: skip button, returning visitors, deep links
     cut() {
       warm?.kill();
       from = null;

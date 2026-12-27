@@ -1,7 +1,5 @@
 import { LITE, REDUCED } from '../config.js';
 
-// A draught from the right: the receipt lifts off the board and settles again.
-// Held by its pin, so movement grows towards the loose end.
 export function swayInWind({ mesh, h }, stage) {
   const p = mesh.geometry.attributes.position;
   const rest = p.array.slice();
@@ -19,7 +17,6 @@ export function swayInWind({ mesh, h }, stage) {
     }
     p.needsUpdate = true;
     mesh.geometry.computeVertexNormals();
-    // Its shadow follows, sixteen times a second; phones skip it
     if (!LITE && t > next) {
       next = t + 0.06;
       stage.pulse();

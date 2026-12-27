@@ -1,22 +1,17 @@
 import * as THREE from 'three';
 import { baked } from './bake.js';
 
-// Reflections, worked out in advance by three's PMREMGenerator and stored as a
-// picture: six faces across, one row for each step of blur. Brightness runs far
-// past white, so it is squeezed into 8 bits on the way in and let out here.
 const SIZE = 128;
 const TOP = 44;
 const BEND = 4;
-const STEPS = 7; // three blurs in six; it counts one fewer for a cube that was loaded
+const STEPS = 7;
 const rowOf = (k) => SIZE * 2 - (SIZE * 2) / 2 ** k;
 
-// Development only: used by /?bake
 export function bakeEnv(renderer, room) {
   const cube = new THREE.PMREMGenerator(renderer).fromScene(room, 0.04, 0.1, 100, { size: SIZE }).texture;
   const levels = cube.mipmaps.length || STEPS;
   const [w, h] = [SIZE * 6, SIZE * 2];
   const flat = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false });
-  // Loaded cubes are read mirrored in x, so it is written that way round
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { t: { value: cube } }, depthTest: false,
     vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0., 1.); }',
@@ -51,8 +46,6 @@ export function bakeEnv(renderer, room) {
   return { canvas: c, note: `reflections: ${levels} steps, brightest ${brightest.toFixed(1)}` };
 }
 
-// Something of the same shape, so shaders that reflect can be built before the
-// real one has arrived
 export function blankEnv(face) {
   const t = new THREE.CubeTexture(Array(6).fill(face));
   t.mipmaps = Array.from({ length: STEPS - 1 }, () => ({ width: SIZE, image: Array(6).fill(face) }));
@@ -65,7 +58,6 @@ export function makeEnv() {
   const img = baked('env');
   const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
   const x = c.getContext('2d', { willReadFrequently: true });
-  // Files are opened upside down for the graphics card; turn this one back
   x.scale(1, -1);
   x.drawImage(img, 0, -c.height);
   const { data } = x.getImageData(0, 0, c.width, c.height);

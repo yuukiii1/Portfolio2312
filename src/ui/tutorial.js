@@ -1,12 +1,10 @@
 import { TOUCH } from '../config.js';
 
-// The visitor slip: four short steps over the board. Shown after the opening
-// shot to whoever presses Explore; the index brings it back. `onStep` is told which part is being
-// explained, and null when the slip is put away.
 const press = TOUCH ? 'Tap' : 'Click';
+// keep these short, nobody reads long ones
 const STEPS = [
   `Each photograph on the board is a project. ${press} one to see the work.`,
-  `${press} the file in the middle to read about the case and who made it.`,
+  `${press} the file in the middle to read about DHEEMAN and info about him.`,
   'Drag any sheet to move it. Reset layout puts it back.',
   'Index, top right, lists work, about, contact and store.'
 ];

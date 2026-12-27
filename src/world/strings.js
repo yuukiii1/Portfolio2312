@@ -3,17 +3,15 @@ import { makePin } from './paper.js';
 import { HUB, REDUCED, THREADS } from '../config.js';
 import { matte } from './material.js';
 
-const N = 26; // segments along a thread
+const N = 26;
 const RING = 6;
 const R = 0.017;
 const STEP = 1 / 480;
 const TENSION = 52000;
 const DRAG = 2.4;
-const SOFT = 90; // how fast sharp kinks smooth out
-const GIVE = 0.55; // how far a thread stretches before it slips off the cursor
+const SOFT = 90;
+const GIVE = 0.55;
 
-// Red thread between pins. Each one is a taut string: catch it with the cursor,
-// pull, and it snaps back and rings until it is still.
 export function buildStrings(scene, { cases, card, contact, store }, stage) {
   const hub = makePin(0);
   hub.scale.setScalar(0.95);
@@ -45,7 +43,6 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
     mesh.frustumCulled = false;
     scene.add(mesh);
     const F = () => new Float32Array(N + 1);
-    // rest shape, then how far each point is from it, and how fast it moves
     return { a, b, mesh, sag: 0.05 + (i % 3) * 0.05, rx: F(), ry: F(), rz: F(), dx: F(), dy: F(), vx: F(), vy: F(), held: 0, awake: false };
   });
 
@@ -76,7 +73,6 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
       const [k0, k1, k2] = [(1 - t) ** 2, 2 * t * (1 - t), t * t];
       const x = k0 * a.x + k1 * mid.x + k2 * b.x;
       const y = k0 * a.y + k1 * mid.y + k2 * b.y;
-      // Moving a pin drags the ends; the middle is a moment behind
       if (!first && !REDUCED && i > 0 && i < N) {
         s.dx[i] = THREE.MathUtils.clamp(s.dx[i] + (s.rx[i] - x) * 0.5, -1, 1);
         s.dy[i] = THREE.MathUtils.clamp(s.dy[i] + (s.ry[i] - y) * 0.5, -1, 1);
@@ -91,7 +87,6 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
   strings.forEach((s) => lay(s, true));
 
   const hand = { x: 0, y: 0, seen: false };
-  // Which point on the thread the cursor's path crossed, if any
   function crossed(s, x0, y0, x1, y1) {
     for (let i = 0; i < N; i++) {
       const ax = s.rx[i] + s.dx[i];
@@ -110,7 +105,6 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
   let odd = false;
   return {
     relay: (item) => strings.forEach((s) => (s.a === item || s.b === item) && lay(s)),
-    // The cursor, in board units
     brush(x, y) {
       if (REDUCED) return;
       if (hand.seen) {
@@ -141,7 +135,6 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
         const keep = Math.exp(-DRAG * h);
         for (let n = 0; n < steps; n++) {
           if (s.held) {
-            // Follow the cursor quickly, not instantly, so catching it is soft
             const k = s.held;
             dx[k] += (hand.x - s.rx[k] - dx[k]) * 0.12;
             dy[k] += (hand.y - s.ry[k] - dy[k]) * 0.12;
@@ -169,7 +162,6 @@ export function buildStrings(scene, { cases, card, contact, store }, stage) {
       odd = !odd;
       if (moved && odd) stage.pulse();
     },
-    // 0..1, used by the intro to run the thread out from the hub
     draw(t) {
       for (const { mesh: { geometry: g } } of strings) {
         g.setDrawRange(0, t >= 1 ? Infinity : Math.floor((g.index.count * t) / 3) * 3);

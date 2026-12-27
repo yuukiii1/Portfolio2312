@@ -1,5 +1,3 @@
-// Storage rules for the two API functions, against a fake store.
-// node --experimental-test-module-mocks scripts/api-check.mjs
 import assert from 'node:assert/strict';
 import { mock, test } from 'node:test';
 

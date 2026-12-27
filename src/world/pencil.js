@@ -4,16 +4,14 @@ import { sfx } from '../ui/ambience.js';
 import { dur } from '../config.js';
 import { matte } from './material.js';
 
-// Red grease pencil: somebody rings the case being looked at. One ring per
-// print, drawn the first time it is wanted, and never two the same.
 const wax = matte({ color: '#c0150d', roughness: 0.55, side: THREE.DoubleSide });
 const N = 150;
 
+// hand drawn circle, never twice the same
 function ring(w, h) {
   const r = Math.random;
   const [tilt, start, lean, squash] = [(r() - 0.5) * 0.12, 1.9 + r() * 0.7, r() * 6, 0.9 + r() * 0.08];
   const at = (k) => {
-    // Once round and a bit more, drifting outwards, so the ends miss each other
     const a = start - k * Math.PI * 2 * 1.13;
     const out = 0.94 + k * 0.1 + 0.018 * Math.sin(a * 2 + lean) + 0.012 * Math.sin(a * 5 + lean * 2);
     const [x, y] = [Math.cos(a) * w * 0.47 * out, Math.sin(a) * h * 0.45 * out * squash];
@@ -26,7 +24,6 @@ function ring(w, h) {
     const [x, y] = at(k);
     const [x2, y2] = at(k + 0.002);
     const l = Math.hypot(x2 - x, y2 - y);
-    // Pressed hard in the middle of the stroke, crumbling at its edges
     const thick = 0.02 * Math.min(1, k * 14 + 0.35, (1 - k) * 9 + 0.2) * (0.85 + 0.3 * r());
     const [nx, ny] = [-(y2 - y) / l, (x2 - x) / l];
     const z = 0.034 + k * 0.002;
@@ -42,7 +39,6 @@ function ring(w, h) {
 }
 
 export function createPencil(scene) {
-  // Its shader is built with everything else, not at the first hover
   const sample = new THREE.Mesh(new THREE.PlaneGeometry(), wax);
   sample.receiveShadow = true;
   sample.visible = false;

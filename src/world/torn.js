@@ -1,7 +1,5 @@
-// Ripped edges, shared by the canvases on the board and the paper in the page.
 
-// Two outlines: where the sheet ends, and where its printed face ends. The gap
-// between them is the pale fibre a rip leaves behind.
+// fake a ripped paper edge
 export function tornOutline(w, h, amp, rim, rand = Math.random) {
   const outer = [];
   const inner = [];
@@ -24,7 +22,6 @@ export function tornOutline(w, h, amp, rim, rand = Math.random) {
   return { outer, inner };
 }
 
-// Workers have no document to make a canvas from
 export function blankCanvas(w, h) {
   if (typeof document === 'undefined') return new OffscreenCanvas(w, h);
   return Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -32,7 +29,6 @@ export function blankCanvas(w, h) {
 
 const FIBRE = '#efe8d6';
 
-// Returns a copy of the canvas with its edges ripped away
 export function tearCanvas(src, amp, rim, rand) {
   const c = blankCanvas(src.width, src.height);
   const x = c.getContext('2d');
@@ -57,7 +53,7 @@ export function tearCanvas(src, amp, rim, rand) {
 
 const polygon = (pts) => `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`;
 
-// Lays a torn sheet behind an element's content and re-tears it on resize
+// same rip but for the html bits
 export function tearElement(el, amp = 9, rim = 6) {
   const sheet = document.createElement('span');
   sheet.className = 'sheet';
@@ -75,5 +71,6 @@ export function tearElement(el, amp = 9, rim = 6) {
     const { outer, inner } = tornOutline(w, h, amp, rim);
     edge.style.clipPath = polygon(outer);
     face.style.clipPath = polygon(inner);
+    el.style.setProperty('--torn', polygon(inner));
   }).observe(el);
 }

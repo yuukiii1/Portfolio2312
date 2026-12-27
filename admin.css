@@ -55,7 +55,6 @@ code {
   font-size: 0.9em;
 }
 
-/* ==================== AUTH LOCK GATE ==================== */
 .auth-gate {
   min-height: 100vh;
   display: grid;
@@ -99,7 +98,6 @@ code {
   transform: rotate(-3deg);
 }
 
-/* ==================== HEADER & TABS ==================== */
 .admin-header {
   display: flex;
   justify-content: space-between;
@@ -172,7 +170,6 @@ code {
   color: var(--bg);
 }
 
-/* ==================== BUTTONS ==================== */
 .btn {
   appearance: none;
   border: var(--border);
@@ -225,7 +222,6 @@ code {
   cursor: pointer;
 }
 
-/* ==================== MAIN CONTENT ==================== */
 .admin-main {
   max-width: 1260px;
   margin: 0 auto;
@@ -245,7 +241,6 @@ code {
   color: var(--muted);
 }
 
-/* ==================== PROJECTS LIST ==================== */
 .projects-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
@@ -356,7 +351,6 @@ code {
   gap: 4px;
 }
 
-/* ==================== INQUIRIES (CRM) ==================== */
 .filter-group {
   display: flex;
   flex-wrap: wrap;
@@ -434,7 +428,6 @@ code {
   color: var(--muted);
 }
 
-/* ==================== FORMS ==================== */
 .settings-form {
   max-width: 900px;
   display: flex;
@@ -511,7 +504,6 @@ select:focus {
   color: var(--accent);
 }
 
-/* ==================== BACKUP TAB ==================== */
 .backup-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -533,7 +525,6 @@ select:focus {
   font-weight: 400;
 }
 
-/* ==================== MODALS ==================== */
 .editor-backdrop {
   position: fixed;
   inset: 0;

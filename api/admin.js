@@ -34,6 +34,7 @@ async function readFallbackData() {
   }
 }
 
+// saving stuff, password please
 export default async function handler(req, res) {
   const auth = checkPassword(req);
   if (!auth.ok) {
@@ -50,7 +51,6 @@ export default async function handler(req, res) {
         layout: data.layout || {}
       });
     } catch (err) {
-      // No fallback here: publishing over old data would erase the live copy
       return res.status(503).json({
         error: 'Could not read the live data. Nothing was loaded; try again later.',
         details: err?.message
@@ -82,7 +82,6 @@ export default async function handler(req, res) {
     }
 
     try {
-      // The admin page does not send the layout; publishing from it keeps it
       const layout = payload.layout ?? (await readBlobData())?.layout ?? {};
       await put(
         BLOB_PATH,
@@ -99,8 +98,6 @@ export default async function handler(req, res) {
         }
       );
 
-      // Drop the copies held at the edge so the next visitor gets this version.
-      // If it fails they expire by themselves within an hour.
       await dangerouslyDeleteByTag('site-data').catch((err) => console.warn('Cache not cleared', err));
 
       return res.status(200).json({ ok: true, savedAt: new Date().toISOString() });

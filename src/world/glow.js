@@ -1,8 +1,6 @@
 import * as THREE from 'three';
 import { toTexture } from '../core/assets.js';
 
-// Lettering that matters lights up through the camcorder. A texture that has
-// such lettering carries a second canvas, `glow`, with only those words on it.
 const layers = [];
 export function addGlow(mesh, source, geometry = mesh.geometry, z = 0) {
   if (!source.glow) return;

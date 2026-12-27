@@ -6,7 +6,6 @@ import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { matte, shiny } from './material.js';
 
-// A sealed bag holds a little air, so its middle stands off the board
 function puffGeo(w, h, puff) {
   const g = new THREE.PlaneGeometry(w, h, 32, 40);
   const p = g.attributes.position;
@@ -20,7 +19,6 @@ function puffGeo(w, h, puff) {
   return g;
 }
 
-// Clear film still dims the light a little on its way to the board
 export function makeFilmShade(w, h, back) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
     map: toTexture(back), color: '#000', transparent: true, depthWrite: false
@@ -29,8 +27,6 @@ export function makeFilmShade(w, h, back) {
   return m;
 }
 
-// Front of the bag: see-through film with creases, press-seal and glints.
-// open(0..1) peels the mouth forward.
 export function makeFilm(w, h, puff, [face, relief, gloss]) {
   const shine = toTexture(gloss, false);
   const film = shiny({
@@ -57,8 +53,6 @@ export function makeFilm(w, h, puff, [face, relief, gloss]) {
   return { mesh, open };
 }
 
-// Clear film and glass are invisible until they catch the lamp. Plain
-// transparency fades the reflections along with the material, so put them back.
 export function clearFilm(material) {
   material.onBeforeCompile = (s) => {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
@@ -72,7 +66,6 @@ export function clearFilm(material) {
 }
 
 const red = matte({ color: '#8c2925', roughness: 0.35 });
-// The little grip that runs along the press seal
 export function makeSlider() {
   const g = new THREE.Group();
   const grip = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.13, 0.08, 3, 0.02), red);
@@ -86,7 +79,6 @@ export function makeSlider() {
   return g;
 }
 
-// USB stick. Seen from every side during inspection, so it has every side.
 export function makePenDrive() {
   const g = new THREE.Group();
   const add = (geo, mat, x = 0, y = 0, z = 0) => {
@@ -106,13 +98,11 @@ export function makePenDrive() {
   const dark = matte({ color: '#08080a', roughness: 0.6 });
   const gold = shiny({ color: '#c79a45', metalness: 0.8, roughness: 0.3 });
 
-  // Two shell halves with a seam between them
   for (const z of [0.041, -0.041]) add(new RoundedBoxGeometry(0.5, 0.92, 0.078, 6, 0.035), shell, 0, 0, z);
   add(new RoundedBoxGeometry(0.485, 0.905, 0.06, 4, 0.02), dark);
   add(new RoundedBoxGeometry(0.4, 0.07, 0.13, 4, 0.02), dark, 0, 0.47, 0);
   for (let i = 0; i < 5; i++) for (const x of [-0.247, 0.247]) add(new RoundedBoxGeometry(0.016, 0.028, 0.12, 2, 0.006), dark, x, -0.05 - i * 0.055, 0);
 
-  // Folded-steel plug: four walls, tongue and contacts inside
   const len = 0.38;
   const cy = 0.5 + len / 2;
   add(new THREE.BoxGeometry(0.34, len, 0.012), metal, 0, cy, 0.056);
@@ -129,7 +119,6 @@ export function makePenDrive() {
   label(baked('driveFront'), 0.082, 0);
   label(baked('driveBack'), -0.082, Math.PI);
 
-  // Lanyard loop and split ring
   add(new THREE.TorusGeometry(0.06, 0.022, 12, 32), shell, 0, -0.48, 0);
   const ring = add(new THREE.TorusGeometry(0.13, 0.014, 12, 48), wire, 0, -0.62, 0);
   ring.rotation.y = 1.1;

@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
-  <!-- ==================== FULL-SCREEN SERVER AUTH GATE ==================== -->
   <div id="auth-gate" class="auth-gate">
     <form id="auth-gate-form" class="editor-card editor-card-sm auth-card" autocomplete="off">
       <div class="auth-head">
@@ -32,7 +31,6 @@
     </form>
   </div>
 
-  <!-- ==================== LOCKED ADMIN WORKSPACE ==================== -->
   <div id="admin-app" hidden>
   <header class="admin-header">
     <div class="header-left">
@@ -55,7 +53,6 @@
   </nav>
 
   <main class="admin-main">
-    <!-- ==================== PROJECTS TAB ==================== -->
     <section id="tab-projects" class="tab-panel active">
       <div class="panel-bar">
         <p class="panel-note">Manage your Behance stamps, cover images, order, and descriptions.</p>
@@ -65,7 +62,6 @@
       <div id="projects-list" class="projects-list"></div>
     </section>
 
-    <!-- ==================== SETTINGS TAB ==================== -->
     <section id="tab-settings" class="tab-panel" hidden>
       <form id="settings-form" class="settings-form">
         <div class="form-grid">
@@ -136,7 +132,6 @@
       </form>
     </section>
 
-    <!-- ==================== IMPORT / BACKUP TAB ==================== -->
     <section id="tab-data" class="tab-panel" hidden>
       <div class="backup-grid">
         <div class="backup-card">
@@ -169,7 +164,6 @@
     </section>
   </main>
 
-  <!-- ==================== PROJECT EDITOR MODAL ==================== -->
   <div id="project-editor" class="editor-backdrop" hidden>
     <form id="project-form" class="editor-card">
       <div class="editor-head">
@@ -224,7 +218,7 @@
       </div>
     </form>
   </div>
-  </div> <!-- /#admin-app -->
+  </div>
 
   <script src="admin.js"></script>
 </body>

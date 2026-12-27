@@ -3,7 +3,6 @@ import * as T from './textures.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 
-// Relief shared by every sheet. Clones reuse one upload; only the crop differs.
 let base = null;
 export function paperRelief(w, h) {
   base ||= toTexture(baked('paperHeight'), false);
@@ -14,7 +13,6 @@ export function paperRelief(w, h) {
   return t;
 }
 
-// Lets a material fade between a black-and-white print and full colour
 export function printMaterial(material, colour = 0) {
   const sat = { value: colour };
   material.userData.sat = sat;

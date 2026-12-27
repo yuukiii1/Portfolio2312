@@ -1,11 +1,8 @@
 import * as THREE from 'three';
 
-// The skeleton coming down. Its joints are points held a fixed distance apart
-// (Verlet), and each part follows the points it hangs between. Same units and
-// same upside-down pose as skeleton.js: 0 is the ankles, the crown is at -3.3.
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const STEP = 1 / 240;
-const PULL = -21; // gravity at this scale
+const PULL = -21;
 const SIDES = [['L', -1], ['R', 1]];
 
 const REST = { neck: V(0, -2.86, -0.04), crown: V(0, -3.27, 0.02), face: V(0, -3.06, 0.2), ear: V(0.16, -3.08, 0), chest: V(0, -2.42, 0.2), back: V(0, -2.3, -0.22) };
@@ -21,7 +18,6 @@ export function makeCollapse(parts, floor) {
   const names = Object.keys(REST);
   const now = Object.fromEntries(names.map((n) => [n, REST[n].clone()]));
   const was = Object.fromEntries(names.map((n) => [n, REST[n].clone()]));
-  // [a, b, length, keep apart only]
   const ties = [];
   const tie = (a, b) => ties.push([a, b, REST[a].distanceTo(REST[b]), false]);
   const apart = (a, b, least) => ties.push([a, b, least, true]);
@@ -33,9 +29,8 @@ export function makeCollapse(parts, floor) {
     apart(`elbow${n}`, 'back', 0.35);
     apart(`knee${n}`, 'chest', 0.55);
   }
-  tie('ankleL', 'ankleR'); // still bound together
+  tie('ankleL', 'ankleR');
   apart('kneeL', 'kneeR', 0.14);
-  // The neck bends, but not back on itself
   apart('crown', 'chest', 0.68);
   apart('crown', 'back', 0.72);
   for (const [n] of SIDES) apart('crown', `shoulder${n}`, 0.42);
@@ -45,7 +40,6 @@ export function makeCollapse(parts, floor) {
     return { part: parts[part + n], a: a + n, b: b + n, dir, last: dir.clone() };
   }));
   const [x, y, z, d, turn, basis] = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), V(0, 0, 0), new THREE.Quaternion(), new THREE.Matrix4()];
-  // Which way three points of a solid part are facing
   const facing = (p, o, up, side, out) => {
     y.subVectors(p[up], p[o]).normalize();
     x.subVectors(p[side], p[o]);
@@ -55,7 +49,7 @@ export function makeCollapse(parts, floor) {
   const solids = [[parts.torso, 'hipL', 'shoulderL', 'hipR'], [parts.head, 'neck', 'crown', 'ear']].map(([part, ...of]) => ({ part, of, home: facing(REST, ...of, new THREE.Quaternion()).invert() }));
   const seat = (part, o) => part.position.copy(REST[o]).applyQuaternion(part.quaternion).negate().add(now[o]);
 
-  let left = 0; // seconds of falling still to work out
+  let left = 0;
   let spare = 0;
   let hit = 0;
   function step() {
@@ -81,7 +75,6 @@ export function makeCollapse(parts, floor) {
       const [p, q] = [now[n], was[n]];
       if (p.y > floor + (THICK[n] ?? 0.045) + 0.002) continue;
       hit = Math.max(hit, (q.y - p.y) / STEP);
-      // Bone on concrete: a small bounce, and it soon stops sliding
       q.y = p.y + (p.y - q.y) * -0.12;
       q.x += (p.x - q.x) * 0.05;
       q.z += (p.z - q.z) * 0.05;
@@ -112,7 +105,6 @@ export function makeCollapse(parts, floor) {
         part.quaternion.identity();
       }
     },
-    // Let go, already leaning a little so it topples instead of standing on its head
     drop() {
       left = 5;
       for (const n of names) {
@@ -121,7 +113,6 @@ export function makeCollapse(parts, floor) {
         was[n].z -= (0.16 + high * 0.3) * STEP;
       }
     },
-    // Returns how hard anything struck the floor, or null when it is at rest
     tick(dt) {
       if (left <= 0) return null;
       hit = 0;

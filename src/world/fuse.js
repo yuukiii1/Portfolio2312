@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-// Joins the parts under `root` that never move against each other into one mesh
-// per material, so a door with fifty fittings costs a handful of draws.
-// `keep` lists objects to leave alone, with everything inside them.
 export function fuse(root, keep = []) {
   root.updateMatrixWorld(true);
   const inverse = root.matrixWorld.clone().invert();
@@ -22,7 +19,6 @@ export function fuse(root, keep = []) {
     const geometry = mergeGeometries(parts.map((m) => {
       const g = new THREE.BufferGeometry();
       for (const name of ['position', 'normal', 'uv']) g.setAttribute(name, m.geometry.attributes[name].clone());
-      // Whole numbers of one size, so parts with few points can join parts with many
       const { index, attributes } = m.geometry;
       g.setIndex(new THREE.BufferAttribute(index ? new Uint32Array(index.array) : Uint32Array.from({ length: attributes.position.count }, (_, i) => i), 1));
       return g.applyMatrix4(inverse.clone().multiply(m.matrixWorld));

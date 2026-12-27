@@ -1,4 +1,3 @@
-// What a saved board layout may hold: part names, each with a few numbers
 const FIELDS = ['x', 'y', 'scale', 'rot'];
 const plain = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 

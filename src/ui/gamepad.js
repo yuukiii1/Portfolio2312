@@ -2,8 +2,6 @@ const B = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, START: 9, UP: 12
 const DEAD = 0.18;
 const POINTER = 99;
 
-// Play the board with a controller. The left stick drives a crosshair that
-// behaves like a mouse, so everything clickable stays clickable.
 export function createGamepad({ world, canvas, getView, isEntered, onStart, onBack, onStep, onIndex, onNight }) {
   const cross = document.querySelector('#crosshair');
   const pos = { x: innerWidth / 2, y: innerHeight / 2 };
@@ -49,7 +47,6 @@ export function createGamepad({ world, canvas, getView, isEntered, onStart, onBa
     }
     const link = el?.closest('a, button');
     if (!link) return;
-    // Browsers may refuse a new tab from a controller; open it here instead
     if (link.target === '_blank') {
       if (!window.open(link.href, '_blank', 'noopener')) location.href = link.href;
     } else link.click();
@@ -117,7 +114,6 @@ export function createGamepad({ world, canvas, getView, isEntered, onStart, onBa
     raf = 0;
     document.body.classList.remove('has-pad');
   });
-  // Picking the mouse back up puts the crosshair away
   addEventListener('pointermove', (e) => { if (e.isTrusted && e.pointerType === 'mouse' && (e.movementX || e.movementY)) document.body.classList.remove('has-pad'); });
   if (pad()) start();
   return { rumble };

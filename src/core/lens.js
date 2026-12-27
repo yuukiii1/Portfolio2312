@@ -1,8 +1,7 @@
 import { Uniform, Vector3 } from 'three';
 import { BlendFunction, Effect } from 'postprocessing';
 
-// What the camera adds: flare from bulbs that are really in shot, and the green
-// amplified picture of a camcorder in night mode.
+// flares and the green night vision look
 export class LensEffect extends Effect {
   constructor() {
     super('LensEffect', `
@@ -17,7 +16,6 @@ export class LensEffect extends Effect {
         vec3 c = vec3(1., .66, .34) * .05 / (1. + r * r * 160.);
         c += vec3(.32, .82, 1.) * .22 * exp(-abs(d.y) * 210.) * exp(-abs(d.x) * 4.2);
         c += vec3(1., .8, .55) * .22 * pow(abs(cos(ang * 3. + .35)), 70.) * exp(-r * 13.);
-        // Reflections between the glass elements fall on a line through the centre
         vec2 axis = vec2(.5) - l.xy;
         for (int i = 0; i < 4; i++) {
           float f = float(i);
@@ -31,12 +29,10 @@ export class LensEffect extends Effect {
       }
       void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor){
         vec3 c = inputColor.rgb + flare(uv, lampA);
-        // A fly between the bulb and the lens: a soft shadow sweeps the picture
         vec2 away = (uv - .5 - fly.xy) * vec2(aspect, 1.);
         c *= 1. - fly.z * (.16 + .5 * exp(-dot(away, away) * 3.2));
         if (night > .001) {
           float lum = dot(c, vec3(.35, .5, .15));
-          // Only the writing is this bright. Everything else drops back.
           float marked = smoothstep(2.4, 3.8, lum);
           float amp = (1. - exp(-lum * 1.7)) * mix(1., mix(.26, 1.25, marked), focus);
           amp += (grain(floor(uv * resolution * .5) + fract(time) * 91.) - .5) * mix(.16, .07, focus);

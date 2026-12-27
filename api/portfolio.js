@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { readBlobData } from './_blob.js';
 
-const CACHE_TAG = 'site-data'; // cleared by api/admin.js on save
+const CACHE_TAG = 'site-data';
 
 async function readFallbackData() {
   try {
@@ -13,6 +13,7 @@ async function readFallbackData() {
   }
 }
 
+// hands out the portfolio data
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -24,9 +25,6 @@ export default async function handler(req, res) {
       return null;
     });
     const base = saved || (await readFallbackData());
-    // Browsers always ask; Vercel's edge answers without waking this function.
-    // Saving clears the edge copy; the hour is only for when that clearing fails.
-    // The fallback is never kept, in case the store is only briefly out of reach.
     res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     if (saved) {
       res.setHeader('Vercel-CDN-Cache-Control', 'max-age=3600, stale-while-revalidate=604800');

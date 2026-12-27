@@ -55,7 +55,8 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
   The work contact sheet and the case report show covers in their own colours. Keep the
   sheet small and beside the board: it is a register to scan, not a gallery wall.
 - Newsprint is washed out: lifted ink, tide lines, no strong blacks.
-- Flat colour in the page CSS. No gradients. ✓ Light and shadow come from the lamp.
+- Flat colour in the page CSS. No gradients, except the dark fade behind the work panel (marked
+  `scrim`). ✓ Light and shadow come from the lamp.
 
 ## Layout
 
@@ -80,7 +81,7 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 
 - One lamp. Its light starts at the filament and leaves through the mouth of the
   shade: nothing above the rim is lit. The head tips a little towards what is being
-  looked at; it never becomes a spotlight.
+  opened. With the register open, pointing at a project darkens the room and puts a white spotlight of its own on it; on touch, opening it does.
 - Lens effects belong to the camera, not the page: bloom and flare come only from
   a bulb that is on and in shot (`src/core/lens.js`). No glow on type or controls.
 - Reflections come from the lamp. Never paint a highlight onto plastic or metal.
@@ -90,7 +91,8 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - While something is held, everything behind it goes about 70% dark. No captions.
 - Bags are inspected, not just opened: the seal unzips, the contents come out to
   the camera, the room dims, and they can be turned by hand. Leaving puts them back.
-- Besides the breathing, two things move on their own. The receipt sways in a slow draught, and the lamp. The bulb stutters every few
+- Besides the breathing, three things move on their own. The closed case file shakes every ten
+  seconds, the receipt sways in a slow draught, and the lamp. The bulb stutters every few
   seconds: two quick dips, then at least a second of calm. Never three flashes in any second
   (fast flashing can trigger seizures). Two flies
   circle it. Their shadows cross the board, and the lens when one passes in front. All of it stops under reduced motion.
@@ -145,7 +147,7 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - The splash form is there from the first moment and is its own loader: a thumb print is
   rolled across it as the work gets done (`src/ui/loader.js`). When the room is ready the form is
   stamped and slides to its corner while the dark lifts. One sheet, one movement, no second screen.
-- Now and then the switch shorts: sparks, the lamp sags twice, then trips. A note above
+- Once a session the switch shorts: the view goes back to the whole board, sparks, the lamp sags twice, then trips. A note above
   the night vision button points down at it. That drawn arrow is the only one on the
   site, and the only page control that moves. In night vision the tripped switch is drawn as
   its own glowing box edges until the lamp is back. Mending it puts the camera away too; narrow screens are taken to it, and home again after.
@@ -175,7 +177,7 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 
 ## Banned
 
-These are the marks of a generated page.
+None of these, ever.
 
 - Inter, Geist, Space Grotesk, or an "editorial" serif with italic accents ✓
 - Purple or blue gradients, gradient text, glows, frosted glass ✓
@@ -194,8 +196,6 @@ These are the marks of a generated page.
 - Evidence tag and property form fields: [Maine evidence handbook](https://www.ojp.gov/pdffiles1/Digitization/155918NCJRS.pdf),
   [police records manual, 1980](https://hdl.handle.net/11122/10707)
 - Form layouts and coloured copies: [thesis on British police case files](https://oro.open.ac.uk/76139/19/A%20Sutton-Vane-thesis%2076139VOR.pdf)
-- What reads as generated: [Carlo D'Agnolo](https://carlodagnolo.com/resources/posts/ai-design-tells/),
-  [Kesai](https://kesai.dev/design/tells), [Ulric](https://ulric.studio/insights/designing-without-slop)
 - Sound effects: recordings by [Kenney](https://kenney.nl) (RPG Audio, Impact Sounds; CC0) and, from
   Wikimedia Commons, "Book paper pages assorted", "Food wrapper crumpling" and "Clickick switch"
   (public domain). Air, sparks, mains buzz and thread are synthesised.

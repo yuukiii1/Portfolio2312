@@ -1,16 +1,12 @@
 import { ShaderChunk } from 'three';
 import { LITE } from '../config.js';
 
-// Two of three.js's own tricks show up as dots and weave on paper this close.
-// Both are replaced here, before any material is built.
 function swap(chunk, find, put) {
   const next = ShaderChunk[chunk].replace(find, put);
   if (next === ShaderChunk[chunk]) console.warn(`three.js changed ${chunk}; update core/shaders.js`);
   ShaderChunk[chunk] = next;
 }
 
-// Shadow edges: three scatters its samples at random for every pixel, which
-// reads as dithering. A fixed tent filter gives a smooth edge instead.
 const tap = (x, y) => `texture( shadowMap, vec3( base + vec2( ${x}, ${y} ) * texelSize, shadowCoord.z ) )`;
 const small = `
   vec2 wa = 3.0 - 2.0 * st; vec2 wb = 1.0 + 2.0 * st;
@@ -30,9 +26,6 @@ swap('shadowmap_pars_fragment', /vec2 radius = shadowRadius \* texelSize;[\s\S]*
   ${LITE ? small : large}`);
 swap('shadowmap_pars_fragment', /interleavedGradientNoise\( gl_FragCoord\.xy \)/g, '0.35');
 
-// Relief: three compares neighbouring pixels, so once the texture is magnified
-// its texels show as a woven grid. Reading the slope across whole texels keeps
-// it continuous, at the same strength.
 swap('bumpmap_pars_fragment', /float Hll[\s\S]*?return vec2\( dBx, dBy \);/, `
   vec2 size = vec2( textureSize( bumpMap, 0 ) );
   vec2 wide = max( abs( dSTdx ), abs( dSTdy ) );

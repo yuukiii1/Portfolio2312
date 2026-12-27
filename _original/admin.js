@@ -17,14 +17,12 @@
   const saveBadge = document.getElementById('save-badge');
   const countProjects = document.getElementById('count-projects');
 
-  /* ==================== LOAD / SAVE ==================== */
   async function loadData() {
     let base = null;
     try {
       const res = await fetch('data.json', { cache: 'no-store' });
       if (res.ok) base = await res.json();
     } catch {
-      // Fallback when opened via file:// without a local server
     }
 
     const localRaw = localStorage.getItem(STORAGE_KEY);
@@ -76,7 +74,6 @@
     populateSettings();
   }
 
-  /* ==================== TABS ==================== */
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
@@ -89,7 +86,6 @@
     });
   });
 
-  /* ==================== PROJECTS CRUD ==================== */
   const projectsList = document.getElementById('projects-list');
   const projectEditor = document.getElementById('project-editor');
   const projectForm = document.getElementById('project-form');
@@ -300,7 +296,6 @@
     closeProjectEditor();
   });
 
-  /* ==================== SETTINGS ==================== */
   const settingsForm = document.getElementById('settings-form');
   const settingsFeedback = document.getElementById('settings-feedback');
 
@@ -326,7 +321,6 @@
     }
   });
 
-  /* ==================== EXPORT / IMPORT / RESET ==================== */
   function exportDataJson() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -369,7 +363,6 @@
     loadData();
   });
 
-  /* ==================== HELPERS ==================== */
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -382,7 +375,6 @@
     return escapeHtml(str).replace(/'/g, '&#39;');
   }
 
-  /* ==================== AUTH GATE & CLOUD SYNC ==================== */
   const authGate = document.getElementById('auth-gate');
   const adminApp = document.getElementById('admin-app');
   const authGateForm = document.getElementById('auth-gate-form');
@@ -514,7 +506,6 @@
   publishLiveBtn?.addEventListener('click', publishToCloud);
   lockBtn?.addEventListener('click', lockAdmin);
 
-  // Stay locked by default; only auto-unlock if current tab session passes server check
   if (cloudPassword && window.location.protocol !== 'file:') {
     fetchCloudAdminData(cloudPassword)
       .then((data) => unlockAdmin(cloudPassword, data))

@@ -6,13 +6,9 @@ const V = (x, y, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1);
 const ROUND = LITE ? 10 : 18;
 
-// A clean old skeleton, the anatomy-room kind, hung by the ankles: 0 is the
-// ankles and it runs down to the crown at -3.3. The arms hang past the skull.
-// `add` puts a mesh in the group it is given; `pause` lets the room draw a frame.
 const PARTS = ['torso', 'head', ...['L', 'R'].flatMap((s) => [`thigh${s}`, `shin${s}`, `upper${s}`, `fore${s}`])];
 
 export async function buildSkeleton(add, root, pause) {
-  // Bones are gathered into the parts that move together when it falls
   const parts = Object.fromEntries(PARTS.map((name) => {
     const g = new THREE.Group();
     root.add(g);
@@ -23,7 +19,6 @@ export async function buildSkeleton(add, root, pause) {
   const aged = matte({ color: '#8d8066', roughness: 0.9 });
   const hollow = new THREE.MeshBasicMaterial({ color: '#040302' });
 
-  // Narrow in the middle, knuckled at both ends
   const shank = new THREE.LatheGeometry(new THREE.SplineCurve([[0, 0], [1.5, 0.004], [2, 0.03], [1.65, 0.075], [1.05, 0.17], [0.86, 0.45], [0.95, 0.75], [1.5, 0.91], [1.95, 0.965], [1.4, 0.997], [0, 1]].map((p) => new THREE.Vector2(...p))).getPoints(LITE ? 22 : 36), ROUND);
   const bone = (a, b, r, parent = torso, mat = ivory) => {
     const m = add(shank.clone(), mat, a.x, a.y, a.z, parent);
@@ -41,7 +36,6 @@ export async function buildSkeleton(add, root, pause) {
 
   for (const s of [-1, 1]) {
     const [thigh, shin, upper, fore] = ['thigh', 'shin', 'upper', 'fore'].map((n) => parts[n + (s < 0 ? 'L' : 'R')]);
-    /* leg: tied at the ankles, so the knees sit close */
     const ankle = V(s * 0.055, -0.1);
     const knee = V(s * 0.1, -0.93, 0.03);
     const hip = V(s * 0.2, -1.76, 0.01);
@@ -52,7 +46,6 @@ export async function buildSkeleton(add, root, pause) {
     knob(hip.clone().add(V(-s * 0.03, -0.02)), 0.055, 0.055, 0.055, thigh);
     for (const side of [-1, 1]) knob(knee.clone().add(V(side * 0.034, 0.02, -0.008)), 0.038, 0.045, 0.05, thigh);
     knob(knee.clone().add(V(0, 0.01, 0.055)), 0.036, 0.042, 0.02, thigh);
-    /* foot, pointing up */
     knob(ankle.clone().add(V(0, 0.05, -0.05)), 0.042, 0.06, 0.05, shin);
     for (let t = 0; t < 5; t++) {
       const x = s * (0.028 + t * 0.022);
@@ -62,7 +55,6 @@ export async function buildSkeleton(add, root, pause) {
       bone(ball, ball.clone().add(V(s * 0.003, 0.085 - t * 0.008, 0.012)), 0.0085, shin);
     }
 
-    /* pelvis: a flared wing, and the ring beneath it */
     const wing = add(new THREE.SphereGeometry(1, ROUND + 6, ROUND, 0, Math.PI * 2, 0, Math.PI * 0.62), ivory, s * 0.155, -1.86, -0.03, torso);
     wing.scale.set(0.155, 0.2, 0.045);
     wing.rotation.set(0.35, s * 0.75, Math.PI + s * 0.35);
@@ -71,7 +63,6 @@ export async function buildSkeleton(add, root, pause) {
 
     await pause();
 
-    /* shoulder: collar bone, blade, and the arm hanging down past the head */
     const joint = V(s * 0.37, -2.7, -0.02);
     strip([V(s * 0.03, -2.67, 0.17), V(s * 0.16, -2.7, 0.17), V(s * 0.28, -2.74, 0.07), joint.clone().add(V(-s * 0.02, -0.03, 0.01))], 0.018);
     const blade = add(new THREE.CylinderGeometry(1, 1, 1, 3), aged, s * 0.22, -2.5, -0.215, torso);
@@ -106,7 +97,6 @@ export async function buildSkeleton(add, root, pause) {
 
   await pause();
 
-  /* spine: a gentle S, a bead for each vertebra and a spur behind */
   const spine = new THREE.CatmullRomCurve3([V(0, -1.72, -0.12), V(0, -1.9, -0.06), V(0, -2.1, -0.045), V(0, -2.4, -0.145), V(0, -2.66, -0.12), V(0, -2.86, -0.045)]);
   const BEADS = 24;
   for (let i = 0; i <= BEADS; i++) {
@@ -120,13 +110,12 @@ export async function buildSkeleton(add, root, pause) {
     }
   }
 
-  /* ribs and breastbone */
   for (let i = 0; i < 11; i++) {
     const k = i / 10;
     const back = spine.getPoint(0.82 - k * 0.43);
     const w = 0.15 + 0.185 * Math.sin(Math.min(1, k * 1.35 + 0.12) * Math.PI * 0.55) - 0.035 * Math.max(0, k - 0.7) * 3;
     const joins = i < 7;
-    const drop = 0.05 + 0.12 * k; // the front of each rib sits nearer the hips
+    const drop = 0.05 + 0.12 * k;
     for (const s of [-1, 1]) {
       const pts = [
         back.clone().add(V(s * 0.03, 0, -0.02)), V(s * w * 0.55, back.y + 0.012, -0.21), V(s * w * 0.95, back.y + drop * 0.35, -0.1), V(s * w, back.y + drop * 0.7, 0.03),
@@ -144,7 +133,6 @@ export async function buildSkeleton(add, root, pause) {
 
   await pause();
 
-  /* skull, upside down: +y is towards the chin */
   const skull = new THREE.Group();
   skull.position.set(0, -3.085, 0.02);
   skull.rotation.set(0.1, 0.12, 0.05);
@@ -157,13 +145,13 @@ export async function buildSkeleton(add, root, pause) {
     const [x, y, z] = [v.x, v.y, v.z];
     let [rx, ry, rz] = [0.158, 0.2, 0.205];
     const face = Math.max(0, z) * Math.max(0, y + 0.25);
-    rx *= 1 - 0.3 * face - 0.1 * Math.max(0, z) * (Math.abs(x) > 0.7 ? 1 : 0); // pinched at the temples, narrow to the jaw
+    rx *= 1 - 0.3 * face - 0.1 * Math.max(0, z) * (Math.abs(x) > 0.7 ? 1 : 0);
     rz *= 1 - 0.1 * face;
     v.set(x * rx, y * ry, z * rz);
     for (const s of [-1, 1]) {
       const d = Math.hypot((v.x - s * 0.064) / 0.05, (v.y - 0.035) / 0.046);
       if (z > 0) v.z -= 0.075 * Math.exp(-(d ** 4));
-      if (z > 0) v.z += 0.012 * Math.exp(-(((d - 1.35) / 0.3) ** 2)); // brow and cheek round it
+      if (z > 0) v.z += 0.012 * Math.exp(-(((d - 1.35) / 0.3) ** 2));
     }
     p.setXYZ(i, v.x, v.y, v.z);
   }
@@ -172,10 +160,10 @@ export async function buildSkeleton(add, root, pause) {
   for (const s of [-1, 1]) {
     const socket = knob(V(s * 0.063, 0.035, 0.128), 0.041, 0.037, 0.03, skull, hollow);
     socket.rotation.z = s * 0.25;
-    strip([V(s * 0.115, 0.055, 0.12), V(s * 0.148, 0.062, 0.06), V(s * 0.152, 0.055, -0.01)], 0.014, skull); // cheek bone
+    strip([V(s * 0.115, 0.055, 0.12), V(s * 0.148, 0.062, 0.06), V(s * 0.152, 0.055, -0.01)], 0.014, skull);
     const nostril = knob(V(s * 0.012, 0.1, 0.176), 0.013, 0.027, 0.018, skull, hollow);
     nostril.rotation.z = -s * 0.22;
-    strip([V(s * 0.128, 0.05, 0.0), V(s * 0.124, 0.165, 0.02), V(s * 0.098, 0.215, 0.075), V(s * 0.04, 0.248, 0.142), V(0, 0.25, 0.15)], 0.021, skull); // jaw
+    strip([V(s * 0.128, 0.05, 0.0), V(s * 0.124, 0.165, 0.02), V(s * 0.098, 0.215, 0.075), V(s * 0.04, 0.248, 0.142), V(0, 0.25, 0.15)], 0.021, skull);
   }
   knob(V(0, 0.142, 0.115), 0.068, 0.046, 0.066, skull);
   knob(V(0, 0.19, 0.095), 0.06, 0.03, 0.055, skull, hollow);

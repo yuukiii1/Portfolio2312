@@ -3,8 +3,6 @@ import { blank, draw } from './draw.js';
 import FIRST from '../baked/first.json';
 import { LITE } from '../config.js';
 
-// name.webp, or name.0.webp and up when there are several; .glow for the words
-// the camcorder picks out. Small screens and weak graphics use the set in lite/.
 const files = import.meta.glob('../baked/**/*.webp', { eager: true, query: '?url', import: 'default' });
 const file = (name) => files[`../baked/${LITE ? 'lite/' : ''}${name}.webp`];
 export const paperUrl = file('paperShade');
@@ -12,11 +10,9 @@ export const paperUrl = file('paperShade');
 const made = new Map();
 export const baked = (name) => made.get(name);
 
-// The room opens on thumbnails, all in one small file, and each is replaced
-// when the real picture arrives. `swaps` lists the ones still to be exchanged.
 const swaps = [];
 let begin;
-const shown = new Promise((done) => { begin = done; }); // the room is up: now there is time to open big files
+const shown = new Promise((done) => { begin = done; });
 const waiting = new Map();
 const flat = (art) => [art].flat().flatMap((m) => [m, m.glow]);
 function deliver(name, art) {
@@ -32,12 +28,10 @@ const arrival = (name) => (made.has(name) ? null : new Promise((done) => { waiti
 export const nextSwap = () => swaps.shift();
 export const roomIsUp = () => begin();
 
-// A case print is only the same shape if it is the same picture at the same size
 export const thumbKey = (name, [, img, w]) => (name.startsWith('case') ? `${img.img.replace(/^.*?(assets\/)/, '$1').replace('/lite/', '/')} ${w}` : name);
-const cells = {}; // thumbnails by key
+const cells = {};
 const thumbs = (async () => {
   const sheet = await createImageBitmap(await (await ask(files['../baked/first.webp'], 'high')).blob(), { colorSpaceConversion: 'none' });
-  // Cut up on the page: eighty small round trips to the decoder take far longer
   const c = Object.assign(document.createElement('canvas'), { width: sheet.width, height: sheet.height });
   const x = c.getContext('2d', { willReadFrequently: true });
   x.drawImage(sheet, 0, 0);
@@ -64,7 +58,6 @@ async function drawHere(name, job) {
   deliver(name, await draw(name, job, picture));
 }
 
-// Some are asked for by the page itself, before this script has arrived
 async function ask(url, priority) {
   const res = await window.early?.[url] || await fetch(url, { priority });
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
@@ -90,12 +83,9 @@ async function fetchArt(art, priority, when) {
     }
   }));
 }
-// `open`: enough to build the room with. `full`: the real pictures
 export function loadBoard(onDone) {
-  if (window.early) window.early.late = true; // from here on this script does the asking
-  // Reflections. Without them metal is only duller
+  if (window.early) window.early.late = true;
   const env = open(files['../baked/lite/env.webp'], 'high').then((map) => made.set('env', map)).catch(() => {});
-  // Whatever has no thumbnail is needed at once
   const full = thumbs.then(() => fetchArt(BOARD_ART, 'high', Object.keys(cells).length ? shown : null));
   const ready = thumbs.then(() => {
     const names = Object.keys(BOARD_ART);
@@ -106,8 +96,6 @@ export function loadBoard(onDone) {
 }
 export const loadAway = () => fetchArt(AWAY_ART, 'low');
 
-// Names, projects and prices come from the admin page, so these are drawn here:
-// in workers where the browser allows, on the page where it does not.
 export function drawSheets(data, onDone) {
   const art = Object.entries(sheetArt(data)).map(([name, job]) => [name, job.map((a) => (a?.img ? { img: new URL(a.img, document.baseURI).href } : a))]);
   const ready = thumbs.then(() => {
@@ -126,7 +114,7 @@ async function drawAll(art) {
   if (!art.length) return;
   const queue = [...art];
   const drawn = new Set();
-  const early = window.early?.hands || []; // started by the page itself, on phones
+  const early = window.early?.hands || [];
   const hands = window.Worker && window.OffscreenCanvas ? Math.min(4, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)) : 0;
   await Promise.all(Array.from({ length: Math.min(hands, art.length) }, () => new Promise((done) => {
     const worker = early.pop() || new Worker(new URL('./bake.worker.js', import.meta.url), { type: 'module' });

@@ -1,6 +1,3 @@
-// Layout launcher. Drag a part or use the sliders, then Save. On the dev server
-// Save writes src/layout.json; on the live site it publishes with the admin
-// password.
 import * as THREE from 'three';
 import { FILE } from '../config.js';
 import { FILE_BASE, layout as current } from '../core/layout.js';
@@ -12,7 +9,6 @@ export function createDebug(world) {
   const { rig, stage, strings, folder } = world;
   const layout = structuredClone(current);
 
-  // One entry per movable part: what it is now, and how to change it
   const parts = new Map([['file', {
     base: FILE_BASE,
     group: folder.group,
@@ -100,7 +96,6 @@ export function createDebug(world) {
     change({ ...read(f.part.value), [name]: name === 'rot' ? n / DEG : n });
   });
   box.addEventListener('submit', (e) => e.preventDefault());
-  // Back to where the code puts it
   f.undo.addEventListener('click', () => {
     const key = f.part.value;
     parts.get(key).apply({ ...parts.get(key).base });
@@ -109,10 +104,8 @@ export function createDebug(world) {
     show();
     mark();
   });
-  // Typing here must not reach the site's own shortcuts
   box.addEventListener('keydown', (e) => e.stopPropagation());
 
-  // On the board, a press selects and drags instead of opening anything
   const canvas = document.querySelector('#scene');
   const ray = new THREE.Raycaster();
   let drag = null;

@@ -11,10 +11,7 @@ import { makeFlicker } from './lighting.js';
 import { DOOR, LITE, REDUCED, ROOM } from '../config.js';
 import { matte, shiny } from './material.js';
 
-// Through the doorway on the left. Part of the same room and the same scene;
-// hidden until the camera turns, lit red by something out of sight. Put together
-// while the visitor looks at the board, so `pause` runs between the heavy parts.
-// Fills in `api`: { door, power } are there from the start for others to animate.
+// the room you werent supposed to see
 export async function buildNextRoom(scene, api, pause) {
   const { left, floor, ceiling } = ROOM;
   const room = new THREE.Group();
@@ -45,7 +42,6 @@ export async function buildNextRoom(scene, api, pause) {
   add(new THREE.PlaneGeometry(21, 26), tiled(3, 3.7, '#4f4d45'), left - 10.5, floor, 5).rotation.x = -Math.PI / 2;
   add(new THREE.PlaneGeometry(21, 26), matte({ color: '#2b2a25', roughness: 1 }), left - 10.5, ceiling, 5).rotation.x = Math.PI / 2;
 
-  /* what happened here */
   const stain = (canvas, w, h, x, y, z, ry, rx = 0) => {
     const m = add(new THREE.PlaneGeometry(w, h), matte({
       map: toTexture(canvas), transparent: true, depthWrite: false, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2
@@ -58,14 +54,12 @@ export async function buildNextRoom(scene, api, pause) {
 
   await pause();
 
-  /* door, hung on the near side and opening away from us */
   const w = DOOR.z1 - DOOR.z0;
   const h = DOOR.top - floor;
   const hinge = new THREE.Group();
   hinge.position.set(left - 0.8, floor + h / 2, DOOR.z1);
   const std = (o) => (o.metalness > 0.3 ? shiny : matte)(o);
-  const gloss = std({ color: '#5b6455', roughness: 0.45 });
-  // Fittings on the office side: `along` runs from the hinge to the lock
+  const gloss = std({ color: '#5b6455', roughness: 0.75 });
   const fit = (geo, mat, along, y, out = 0.16) => {
     const m = add(geo, mat, out, y, -along * w, hinge);
     m.castShadow = true;
@@ -76,13 +70,12 @@ export async function buildNextRoom(scene, api, pause) {
   fit(new THREE.BoxGeometry(0.3, h - 0.1, w - 0.08), gloss, 0.5, 0, 0);
   const [skinMap, dents] = baked('doorFace');
   const skinTex = toTexture(skinMap);
-  fit(flat(w - 0.08, h - 0.1), std({ map: skinTex, bumpMap: toTexture(dents, false), bumpScale: 4, roughness: 0.5 }), 0.5, 0, 0.152);
+  fit(flat(w - 0.08, h - 0.1), std({ map: skinTex, bumpMap: toTexture(dents, false), bumpScale: 0.8, roughness: 0.8 }), 0.5, 0, 0.152);
 
   const [worn, wear] = baked('steel').map((c, n) => toTexture(c, n === 0));
   const [old, rub] = baked('brass').map((c, n) => toTexture(c, n === 0));
   const steel = std({ map: worn, roughnessMap: wear, roughness: 0.8, metalness: 0.55 });
   const brass = std({ map: old, roughnessMap: rub, roughness: 0.7, metalness: 0.65 });
-  // Wired glass at eye height, lit from the far side
   const pattern = toTexture(baked('wiredGlass'));
   const pane = std({ map: pattern, roughness: 0.3, emissiveMap: pattern, emissive: '#ff3d26', emissiveIntensity: 0 });
   fit(flat(2.3, 3.3), pane, 0.5, 3.9, 0.16);
@@ -91,7 +84,6 @@ export async function buildNextRoom(scene, api, pause) {
     fit(box(0.14, 0.24, 2.5), gloss, 0.5, 3.9 + s * 1.76, 0.2);
     for (const y of [-1.76, -0.6, 0.6, 1.76]) fit(new THREE.SphereGeometry(0.05, 12, 8), steel, 0.5 + (s * 1.25) / w, 3.9 + y, 0.27);
   }
-  // Raised panel, kick plate, three knuckled hinges
   for (const s of [-1, 1]) {
     fit(box(0.1, 3.3, 0.16), gloss, 0.5 + (s * 1.9) / w, -3, 0.18);
     fit(box(0.1, 0.16, 3.9), gloss, 0.5, -3 + s * 1.6, 0.18);
@@ -101,7 +93,6 @@ export async function buildNextRoom(scene, api, pause) {
     fit(box(0.05, 1, 0.55), steel, 0.055, y, 0.17);
     for (let k = -2; k < 3; k++) fit(new THREE.CylinderGeometry(0.1, 0.1, 0.19, 16), steel, 0.004, y + k * 0.2, 0.22);
   }
-  // Lock plate, knob, keyhole; above it a hasp with its padlock hanging open
   fit(box(0.06, 1.5, 0.5), brass, 0.91, -0.5, 0.17);
   fit(new THREE.CylinderGeometry(0.07, 0.1, 0.24, 16).rotateZ(Math.PI / 2), brass, 0.91, -0.25, 0.28);
   fit(new THREE.SphereGeometry(0.2, 28, 18).scale(0.75, 1, 1), brass, 0.91, -0.25, 0.45);
@@ -116,7 +107,6 @@ export async function buildNextRoom(scene, api, pause) {
 
   await pause();
 
-  /* the rope and what hangs from it, turned to face the door */
   const pivot = new THREE.Group();
   pivot.position.set(-25, ceiling, 0.9);
   pivot.rotation.y = 0.75;
@@ -139,7 +129,6 @@ export async function buildNextRoom(scene, api, pause) {
   const rope = new THREE.Group();
   pivot.add(rope);
   cord([[0, 0.1, 0], [0.004, -0.4, 0], [-0.004, -0.8, 0], [0, -1.18, 0]], 0.034, rope);
-  // Seven turns above the loop, and the loop drawn tight round the ankles
   const knot = new THREE.Group();
   const wound = [];
   for (let n = 0; n <= 7 * 10; n++) {
@@ -149,7 +138,6 @@ export async function buildNextRoom(scene, api, pause) {
   cord(wound, 0.03, knot);
   cord([[0, -1.1, 0], [0, -1.55, 0]], 0.036, knot);
   cord([[0, -1.53, 0.03], [0.08, -1.62, 0.07], [0.12, -1.72, 0], [0.075, -1.755, -0.095], [0, -1.765, -0.12], [-0.075, -1.755, -0.095], [-0.12, -1.72, 0], [-0.08, -1.62, 0.07]], 0.03, knot, true);
-  // What is left when it has given way
   const frayed = new THREE.Group();
   rope.add(frayed);
   for (let n = 0; n < 11; n++) {
@@ -163,16 +151,13 @@ export async function buildNextRoom(scene, api, pause) {
 
   await pause();
 
-  // A skeleton, feet up, tied at the ankles
   const LEN = 3.35;
   const parts = await buildSkeleton(add, figure, pause);
-  // The knot goes wherever the ankles go
   parts.shinL.add(knot);
   knot.position.y = 1.62;
 
   await pause();
 
-  /* Santa hat, pulled on; upside down it hangs straight */
   const felt = matte({ color: '#b3170f', roughness: 0.95 });
   const [fur, tufts] = baked('fur');
   const wool = matte({ map: toTexture(fur), bumpMap: toTexture(tufts, false), bumpScale: 6, roughness: 1 });
@@ -184,7 +169,6 @@ export async function buildNextRoom(scene, api, pause) {
   const cone = new THREE.LatheGeometry(new THREE.SplineCurve([[0.012, -0.82], [0.05, -0.7], [0.1, -0.48], [0.17, -0.26], [0.225, -0.1], [0.235, 0.03]].map((q) => new THREE.Vector2(...q))).getPoints(40), 48);
   const c = cone.attributes.position;
   for (let i = 0; i < c.count; i++) {
-    // Folds, and a slight lean towards the tip
     const [x, y, z] = [c.getX(i), c.getY(i), c.getZ(i)];
     const a = Math.atan2(z, x);
     const k = 1 + 0.06 * Math.sin(a * 5 + y * 9) + 0.05 * Math.sin(y * 34 + Math.sin(a) * 2);
@@ -205,12 +189,10 @@ export async function buildNextRoom(scene, api, pause) {
     m.geometry.computeVertexNormals();
   }
 
-  /* Red light from somewhere out of sight round the corner */
+  // red glow, kept low so it doesnt fry the door
   const RED = '#ff2a18';
   const light = new THREE.PointLight(RED, 0, 24, 1);
   light.position.set(-20.6, 4.6, -4.8);
-  // Shadows keep it from leaking through the wall into the office. Drawn once per
-  // look, while the door is still shut: only the shaft may come out
   light.castShadow = true;
   light.shadow.mapSize.setScalar(512);
   light.shadow.camera.near = 0.5;
@@ -218,8 +200,6 @@ export async function buildNextRoom(scene, api, pause) {
   light.shadow.normalBias = 0.06;
   light.shadow.autoUpdate = false;
   light.shadow.needsUpdate = true;
-  // It also reaches out through the doorway, with shadows, so the door, its
-  // frame and the figure all cut into the light as they move
   const shaft = new THREE.SpotLight(RED, 0, 0, 0.5, 0.35, 1.1);
   shaft.position.copy(light.position);
   shaft.target.position.set(left, -2.2, (DOOR.z0 + DOOR.z1) / 2);
@@ -235,18 +215,15 @@ export async function buildNextRoom(scene, api, pause) {
     await pause();
     fuse(part);
   }
-  // Off costs nothing only if it is hidden: a dark lamp is still worked out for
-  // every point on every wall
   light.visible = shaft.visible = room.visible = false;
   scene.add(room, hinge, light, shaft, shaft.target);
 
   const flicker = makeFlicker(1, 1.8);
   const fall = makeCollapse(parts, (floor - ceiling) / 2.75 + 1.62);
   let last = 0;
-  let gone = 0; // when the rope gave
+  let gone = 0;
   let struck = 0;
   frayed.visible = false;
-  // It is not quite the same room each time you look
   let visits = 0;
   Object.assign(api, {
     parts: [room, hinge],
@@ -257,13 +234,11 @@ export async function buildNextRoom(scene, api, pause) {
       gone = 0;
       frayed.visible = false;
       figure.position.y = -1.62;
-      // Second look: it has come closer to the door and turned round
       pivot.position.set(...(kind === 1 ? [-17.2, ceiling, 5.7] : [-25, ceiling, 0.9]));
       figure.rotation.y = kind === 1 ? Math.PI : 0;
       light.shadow.needsUpdate = true;
       return kind;
     },
-    // The rope slips a turn, holds for a breath, then parts
     slip() {
       sfx('creak', { volume: 0.8, rate: 1.25 });
       gsap.to(figure.position, { y: -1.68, duration: 0.09, ease: 'power3.in' });
@@ -286,11 +261,10 @@ export async function buildNextRoom(scene, api, pause) {
       }
       room.visible = light.visible = shaft.visible = seen;
       hinge.rotation.y = api.door;
-      // With the weight off it, what is left of the rope kicks and swings
       rope.rotation.z = gone ? Math.sin((t - gone) * 2.6) * 0.2 * Math.exp((gone - t) * 0.16) : 0;
       const k = seen ? api.power * (REDUCED ? 1 : flicker(t)) : 0;
-      light.intensity = 17 * k;
-      shaft.intensity = 22 * k;
+      light.intensity = 10 * k;
+      shaft.intensity = 13 * k;
       shaft.shadow.needsUpdate = seen;
       pane.emissiveIntensity = 0.3 * k;
     }

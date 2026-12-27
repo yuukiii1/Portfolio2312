@@ -1,4 +1,3 @@
-/* ==================== CUSTOM FONTS ==================== */
 @font-face {
   font-family: 'Jacquard 12';
   src: url('fonts/Jacquard12-Regular.woff2') format('woff2');
@@ -46,7 +45,6 @@
   --font-pixel: 'Merchant Copy Doublesize', 'Merchant Copy', monospace;
   --font-gothic: 'Jacquard 12', Georgia, serif;
 
-  /* Fluid Golden Ratio (φ = 1.618) Responsive Type Scale */
   --phi: 1.618;
   --type-micro: clamp(11px, 0.66rem + 0.16vw, 14px);
   --type-base: clamp(15px, 0.88rem + 0.28vw, 19px);
@@ -89,7 +87,6 @@ select {
   user-select: text;
 }
 
-/* ==================== GIANT WATERMARK ==================== */
 .watermark {
   position: fixed;
   inset: 0;
@@ -129,7 +126,6 @@ select {
   transform-origin: bottom center;
 }
 
-/* ==================== RUBBER STAMP PERCENTAGE LOADER ==================== */
 .archive-loader {
   position: fixed;
   inset: 0;
@@ -222,7 +218,6 @@ select {
   100% { width: 1.8em; }
 }
 
-/* ==================== FILE-FOLDER PAGE TRANSITION ==================== */
 .file-transition {
   position: fixed;
   inset: 0;
@@ -325,7 +320,6 @@ select {
   color: var(--accent);
 }
 
-/* ==================== APP SHELL & VIEWS ==================== */
 .app-shell {
   position: relative;
   z-index: 1;
@@ -356,7 +350,6 @@ select {
   display: none !important;
 }
 
-/* ==================== TYPOGRAPHY HELPERS ==================== */
 .micro-text,
 .micro-btn {
   font-family: var(--font-pixel);
@@ -379,7 +372,6 @@ select {
   background: rgba(0, 0, 0, 0.05);
 }
 
-/* ==================== HOME VIEW ==================== */
 .view-home {
   position: relative;
   overflow: hidden;
@@ -412,7 +404,6 @@ select {
   font-size: clamp(11px, 0.9vw, 13px);
 }
 
-/* Click-anywhere archival ink stamp layer */
 .ink-stamp-layer {
   position: absolute;
   inset: 0;
@@ -466,7 +457,6 @@ select {
   }
 }
 
-/* Per-button mini receipt slip sliding straight down on hover */
 .nav-cell {
   position: relative;
 }
@@ -659,7 +649,6 @@ select {
   50% { opacity: 0.45; }
 }
 
-/* ==================== SHARED PAGE HEADER & FOOTER ==================== */
 .page-header {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
@@ -716,7 +705,6 @@ select {
   padding-top: 12px;
 }
 
-/* ==================== WORK VIEW (POSTAGE STAMP GRID) ==================== */
 .work-stage {
   flex: 1;
   display: flex;
@@ -792,7 +780,6 @@ select {
   color: #ffffff;
 }
 
-/* Refined symmetrical postage-stamp perforation with crisp white inner border */
 .stamp-frame {
   position: relative;
   width: 100%;
@@ -928,7 +915,6 @@ select {
   border-color: var(--accent);
 }
 
-/* ==================== ABOUT VIEW ==================== */
 .about-stage {
   flex: 1;
   width: 100%;
@@ -974,7 +960,6 @@ select {
   color: var(--ink);
 }
 
-/* Redacted / Scratch-Off Archival Bars */
 .redacted {
   appearance: none;
   position: relative;
@@ -1018,7 +1003,6 @@ select {
   color: var(--muted);
 }
 
-/* Stacked Polaroid Deck */
 .about-visual {
   align-self: end;
   display: flex;
@@ -1077,7 +1061,6 @@ select {
   background: rgba(0, 0, 0, 0.28);
 }
 
-/* Stack positions updated by JS classes */
 .polaroid-card.pos-0 {
   z-index: 7;
   transform: rotate(-2.4deg) translate(0, 0);
@@ -1124,7 +1107,6 @@ select {
   color: var(--muted);
 }
 
-/* ==================== CONTACT VIEW (THERMAL RECEIPT) ==================== */
 .contact-stage {
   flex: 1;
   width: 100%;
@@ -1350,7 +1332,6 @@ select {
   margin-top: 2px;
 }
 
-/* ==================== GAMEPAD ACHIEVEMENT FILE POPUP ==================== */
 .gamepad-toast {
   position: fixed;
   top: 18px;
@@ -1497,7 +1478,6 @@ select {
   filter: drop-shadow(0 0 0 2px var(--accent)) drop-shadow(0 12px 24px rgba(0, 0, 0, 0.22));
 }
 
-/* ==================== SHAKE GRAVITY RESET BUTTON ==================== */
 .gravity-reset-btn {
   position: fixed;
   top: 18px;
@@ -1521,7 +1501,6 @@ select {
   transform: translateY(-2px);
 }
 
-/* ==================== MODAL ==================== */
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -1546,7 +1525,6 @@ select {
   to { opacity: 1; }
 }
 
-/* ==================== DOSSIER / CASE FILE MODAL ==================== */
 .dossier-shell {
   width: min(100%, 900px);
   display: flex;
@@ -1808,7 +1786,6 @@ select {
   font-size: 18px;
 }
 
-/* ==================== RESOLUTION AUTO-FIT GUARDS ==================== */
 @media (max-height: 780px) and (min-width: 981px) {
   .view {
     padding: 14px clamp(20px, 3vw, 40px);
@@ -1858,7 +1835,6 @@ select {
   }
 }
 
-/* ==================== RESPONSIVE ==================== */
 @media (max-width: 980px) {
   .stamp-card {
     flex: 0 0 calc((100% - 2 * var(--gap-x)) / 3);
@@ -1923,7 +1899,6 @@ select {
   }
 }
 
-/* ==================== STORE VIEW ==================== */
 .store-stage {
   display: flex;
   align-items: center;

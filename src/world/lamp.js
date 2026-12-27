@@ -7,7 +7,6 @@ import { matte, shiny } from './material.js';
 
 const ROUND = LITE ? 80 : 160;
 
-// The enamel pendant over the board, built to hold up close.
 export function makeLamp() {
   const group = new THREE.Group();
   const add = (geo, mat, y = 0, parent = group) => {
@@ -25,7 +24,6 @@ export function makeLamp() {
   });
   const profile = [[0.27, 0.5], [0.33, 0.47], [0.5, 0.35], [0.74, 0.21], [0.96, 0.07], [1.08, -0.02], [1.12, -0.06]];
   add(new THREE.LatheGeometry(curve(profile), ROUND), outer);
-  // White enamel lining, lit by its own bulb
   const lining = matte({
     color: '#8f8873', roughness: 0.4, side: THREE.DoubleSide,
     emissive: '#ffd08a', emissiveMap: toTexture(baked('lampGlow')), emissiveIntensity: 0
@@ -34,7 +32,6 @@ export function makeLamp() {
   const rolled = shiny({ color: '#17211c', roughness: 0.35, metalness: 0.5 });
   add(new THREE.TorusGeometry(1.118, 0.022, 16, ROUND).rotateX(Math.PI / 2), rolled, -0.062);
 
-  // Cast neck: stepped collar, vent ribs, screws, cable gland
   const iron = shiny({ color: '#2b2c2a', roughness: 0.42, metalness: 0.75 });
   const brass = shiny({ color: '#8d6b32', roughness: 0.35, metalness: 0.85 });
   add(new THREE.LatheGeometry([[0.29, 0.48], [0.3, 0.52], [0.24, 0.55], [0.24, 0.78], [0.2, 0.82], [0.12, 0.85], [0.1, 0.92], [0.055, 0.94], [0.05, 1.02], [0, 1.02]].map((p) => new THREE.Vector2(...p)), 64), iron);
@@ -50,7 +47,6 @@ export function makeLamp() {
   cable.repeat.set(1, 60);
   add(new THREE.CylinderGeometry(0.028, 0.028, 8, 16), matte({ map: cable, roughness: 0.95 }), 5);
 
-  // Porcelain holder, glass, and the wire that does the work
   add(new THREE.CylinderGeometry(0.11, 0.13, 0.2, 40), matte({ color: '#c9c2b0', roughness: 0.25 }), 0.36);
   add(new THREE.CylinderGeometry(0.075, 0.075, 0.1, 32), brass, 0.24);
   const bulb = new THREE.Group();
@@ -75,7 +71,6 @@ export function makeLamp() {
   const stem = shiny({ color: '#77736a', metalness: 0.6, roughness: 0.4 });
   for (const x of [-0.05, 0.05]) add(new THREE.CylinderGeometry(0.004, 0.004, 0.3, 6), stem, 0.05, bulb).position.x = x;
 
-  // Wire guard
   const guard = shiny({ color: '#4a4b46', roughness: 0.4, metalness: 0.8 });
   for (const [r, y] of [[0.36, -0.1], [0.3, -0.3]]) add(new THREE.TorusGeometry(r, 0.009, 8, 80).rotateX(Math.PI / 2), guard, y);
   for (let i = 0; i < 8; i++) {

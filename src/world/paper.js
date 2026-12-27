@@ -8,7 +8,6 @@ import { paperRelief, printMaterial } from './surface.js';
 import { matte, shiny } from './material.js';
 import { layout } from '../core/layout.js';
 
-// A sheet pinned at the top: the free corners lift off the board
 export function paperGeo(w, h, curl) {
   const g = new THREE.PlaneGeometry(w, h, 14, 14);
   const p = g.attributes.position;
@@ -32,7 +31,7 @@ const pinMats = ['#a3201a', '#cfc7b4', '#191916', '#a8781f'].map(
 );
 export function makePin(color = 0) {
   const m = new THREE.Mesh(pinGeo, pinMats[color]);
-  m.scale.setScalar(0.7); // pushed well in
+  m.scale.setScalar(0.7);
   m.castShadow = true;
   return m;
 }
@@ -50,7 +49,6 @@ export function makeClip() {
   return m;
 }
 
-// `mono` sheets can fade between black and white and colour
 export function sheetMaterial(source, { relief, mono, ...more } = {}) {
   const m = matte({
     map: toTexture(source), roughness: 0.82, side: THREE.DoubleSide, alphaTest: 0.5, alphaToCoverage: true,
@@ -59,11 +57,10 @@ export function sheetMaterial(source, { relief, mono, ...more } = {}) {
   return mono ? printMaterial(m) : m;
 }
 
-// Hangs sheets on the board and remembers where they belong
 export function createHanger(scene) {
   const items = [];
   const pickables = [];
-  let top = 0.034; // flat on the cork; order only decides who overlaps
+  let top = 0.034;
   const nextZ = () => (top += 0.0016);
 
   function hang(source, { key, x, y, w, h, rot = 0, z, curl = 0.026, pin = 0, clip = false, id = null, label = '', code = '', plain = false, mono = false, taped = false, pinX = 0, material = {} }) {

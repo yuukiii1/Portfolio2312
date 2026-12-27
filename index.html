@@ -12,7 +12,6 @@
   <link rel="preload" href="/fonts/Merchant_Copy_Doublesize.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="/fonts/Merchant_Copy_Wide.woff2" as="font" type="font/woff2" crossorigin />
   <script>
-    // A tap on the form counts even if the site's own script is still on its way
     addEventListener('click', (e) => {
       const b = window.wish ? null : e.target.closest?.('#enter, #skip, #see-work');
       if (!b) return;
@@ -21,7 +20,7 @@
     });
   </script>
   <script>window.siteData = %PROD% && fetch('/api/portfolio').then((r) => (r.ok ? r.json() : null)).catch(() => null);</script>
-  <!-- Inline so the loader is styled before anything else has arrived -->
+  <!-- just enough styling so the loader isnt naked -->
   <style>
     @font-face { font-family: 'Merchant Copy'; src: url('/fonts/Merchant_Copy.woff2') format('woff2'); font-display: block; }
     @font-face { font-family: 'Jacquard 12'; src: url('/fonts/Jacquard12-Regular.woff2') format('woff2'); font-display: block; }
@@ -31,14 +30,12 @@
   </style>
 </head>
 <body>
-  <!-- Rough ink: nudges ruled lines and blocks. Never put it on lettering -->
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
     <filter id="rough" x="-2%" y="-6%" width="104%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="7" /><feDisplacementMap in="SourceGraphic" scale="4.5" /></filter>
   </svg>
   <div id="loader"></div>
   <canvas id="scene" aria-hidden="true"></canvas>
 
-  <!-- Opening. The form is there at once; its print is rolled while the room loads -->
   <div id="gate">
     <div class="gate-card">
       <p class="gate-room">PROJECT EVIDENCE ROOM</p>
@@ -62,7 +59,6 @@
     </div>
   </div>
 
-  <!-- Overlay controls -->
   <header class="hud hud-top">
     <h1>Dheeman Shrivastav</h1>
     <button id="back" class="btn" type="button">Return to board</button>
@@ -106,9 +102,10 @@
   <p id="pad-help">A select / B back / X night vision / Y index / LB RB next / Right stick turn</p>
   <div id="camcorder" aria-hidden="true"><span>REC</span><span id="tape-time">0:00:00</span></div>
   <div id="crosshair" aria-hidden="true"></div>
+  <!-- little name tag that follows the mouse -->
   <div id="tip" hidden><b></b><span></span></div>
 
-  <!-- Documents -->
+  <!-- all the paperwork lives in here -->
   <aside id="panel" role="region" tabindex="-1" hidden>
     <button id="panel-close" type="button" aria-label="Close and return to board">Close</button>
     <div id="panel-scroll"><div>

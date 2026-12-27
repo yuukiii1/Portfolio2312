@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { LITE, REDUCED, dur } from '../config.js';
 import { sfx } from '../ui/ambience.js';
 
-// In the scene from the start: adding a light later rebuilds every shader
 export function heldLights(scene) {
   const key = new THREE.PointLight('#fff0d8', 0, 4, 1.3);
   const rim = new THREE.PointLight('#c4ccd0', 0, 2.5, 1.2);
@@ -12,11 +11,8 @@ export function heldLights(scene) {
   return { key, rim };
 }
 
-// Close inspection, the way survival games do it: the bag unzips, what was
-// inside comes out to the camera, the room goes dark, and you can turn it over.
 export function createInspector({ scene, touch }, rig, light, kits, { key, rim }) {
 
-  // A sheet of darkness between the object and the board
   const veil = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), new THREE.MeshBasicMaterial({ color: '#030302', transparent: true, opacity: 0, depthWrite: false }));
   veil.renderOrder = 5;
   veil.visible = false;
@@ -28,7 +24,6 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
   let ready = false;
   let grabbed = false;
 
-  // Where the object should float, in the bag's own space
   function pose(kit, frame, inset) {
     const spot = rig.hold(frame, inset, frame.z * 0.42);
     const scale = Math.min((spot.h * kit.fill) / kit.size[1], (spot.w * kit.fill) / kit.size[0]);
@@ -54,7 +49,6 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
     const p = pose(kit, frame, inset);
     const c = kit.contents;
     if (active === kit) {
-      // Window resized, or asked again: just re-centre
       if (ready) {
         gsap.to(c.position, { x: p.at.x, y: p.at.y, z: p.at.z, duration: dur(0.4) });
         gsap.to(c.scale, { x: p.scale, y: p.scale, z: p.scale, duration: dur(0.4) });
@@ -98,7 +92,6 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
     const c = kit.contents;
     const { x, y, z, rz } = kit.home;
     const tl = kit.tl = gsap.timeline({ defaults: { ease: 'power2.inOut' } });
-    // Wind the turn back to the nearest full circle before it goes away
     c.rotation.y = Math.atan2(Math.sin(c.rotation.y), Math.cos(c.rotation.y));
     kit.film.open(kit.mouth.k);
     tl.to(c.position, { x: 0, y: kit.item.h * 0.5 + kit.size[1] * 0.3, z, duration: 0.45 }, 0)
@@ -145,7 +138,6 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
     warm: (on) => { veil.visible = on; },
     tick(_, dt) {
       if (!ready || !active) return;
-      // Speeds are per second, so it feels the same on any display
       const pushed = hand.dy !== 0 || hand.dp !== 0;
       if (pushed) {
         const k = 1 - Math.exp(-dt * 18);
@@ -156,13 +148,11 @@ export function createInspector({ scene, touch }, rig, light, kits, { key, rim }
       hand.yaw += pushed ? hand.dy : hand.vy * dt;
       hand.pitch = THREE.MathUtils.clamp(hand.pitch + (pushed ? hand.dp : hand.vp * dt), -1.2, 1.2);
       hand.dy = hand.dp = 0;
-      // Weighty: coasts to a stop after the hand lets go
       const drag = Math.exp(-dt * (grabbed ? 22 : 3.6));
       hand.vy *= drag;
       hand.vp *= drag;
       let settling = false;
       if (active.limit) {
-        // Loose photos only tip; they fall back square when released
         hand.yaw = THREE.MathUtils.clamp(hand.yaw, -active.limit, active.limit);
         hand.pitch = THREE.MathUtils.clamp(hand.pitch, -active.limit, active.limit);
         if (!grabbed) {

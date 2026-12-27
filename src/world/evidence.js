@@ -10,16 +10,13 @@ import { BAGS, spotFor } from '../core/art.js';
 import { dur } from '../config.js';
 import { matte } from './material.js';
 
-// Everything pinned around the file.
 export function buildEvidence({ hang }, { projects }, stage) {
-  /* background: the city, two cuttings and a palm */
   const flat = (o) => ({ curl: 0.008, ...o });
   hang(baked('cityMap'), ({ key: 'map', mono: true, curl: 0.003, x: 0.1, y: -0.45, w: 10.6, h: 8.15, z: 0.008, rot: -0.012, pin: null }));
   hang(baked('newsLocal'), flat({ key: 'newsLocal', x: 7.0, y: 1.5, w: 1.35, h: 1.87, z: 0.022, rot: 0.07, pin: 2 }));
   hang(baked('newsCity'), flat({ key: 'newsCity', x: -7.05, y: 1.1, w: 1.35, h: 1.87, z: 0.022, rot: -0.07, pin: 2 }));
   const handprint = hang(baked('handprint'), flat({ key: 'handprint', x: -5.05, y: 0.95, w: 1.05, h: 1.38, z: 0.026, rot: 0.09, pin: 2 }));
 
-  /* case photographs */
   const cases = projects.map((p, i) => {
     const [x, y, w, rot] = spotFor(i);
     const print = baked(`case${i}`);
@@ -31,12 +28,10 @@ export function buildEvidence({ hang }, { projects }, stage) {
     });
   });
 
-  /* the subject */
   const card = hang(baked('idCard'), {
     key: 'idCard', x: -6.0, y: -0.85, w: 2.4, h: 1.52, rot: -0.05, pin: 0, id: 'about', label: 'Personal identification', code: 'ABOUT'
   });
 
-  /* sealed bags: hang() supplies the back sheet, contents go in, film goes on */
   function bag(name, opts, contents, puff, kit) {
     const [w, h] = BAGS[name];
     Object.assign(opts, { w, h });
@@ -53,7 +48,6 @@ export function buildEvidence({ hang }, { projects }, stage) {
     const shade = makeFilmShade(w, h, back);
     shade.position.set(Math.sign(opts.x) * 0.05, -0.06, -0.025);
     item.group.add(shade);
-    // Pinned at the corners so the mouth stays clear
     for (const x of [-1, 1]) {
       const pin = makePin(0);
       pin.position.set(x * (w / 2 - 0.17), h / 2 - 0.1, 0.02);
@@ -70,10 +64,9 @@ export function buildEvidence({ hang }, { projects }, stage) {
     };
   }
 
-  // Resting places in the bag, then the pile from the old site: [x, y, degrees]
   const fan = [[0.05, -0.2, 0.03], [-0.66, 0.02, 0.11], [0.68, -0.05, -0.1], [-0.58, -0.36, -0.08], [0.6, -0.38, 0.07], [0.2, -0.02, -0.05], [-0.25, -0.1, 0.07]];
   const PILE = [[0, 0, -2.4], [0.02, 0.01, 3.1], [-0.02, -0.015, -4.8], [0.025, 0.015, 5.6], [-0.025, 0.01, -6.2], [-0.015, -0.02, 2.2], [0.03, -0.01, -3.5]];
-  const inBag = (n) => 0.008 + (6 - n) * 0.006; // pressed flat under the film
+  const inBag = (n) => 0.008 + (6 - n) * 0.006;
   const prints = new THREE.Group();
   const stack = fan.map(([dx, dy, rot], i) => {
     const m = new THREE.Mesh(paperGeo(1.12, 1.35, 0.002), printMaterial(matte({
@@ -87,7 +80,6 @@ export function buildEvidence({ hang }, { projects }, stage) {
     return m;
   });
   const sat = (m) => m.material.userData.sat;
-  // Every card moves up one place together; the front one goes round the side
   function shuffle() {
     if (stack.moving?.isActive()) return;
     const front = stack.shift();
@@ -108,7 +100,6 @@ export function buildEvidence({ hang }, { projects }, stage) {
   const photos = bag('photos', { key: 'photos', x: -5.95, y: -2.98, rot: 0.035, id: 'about', label: 'Photographs of the subject', code: 'ABOUT' }, prints, 0.18, {
     key: 9, size: [1.2, 1.42], fill: 0.68, limit: 0.5, next: shuffle,
     onOpen(tl, when) {
-      // They gather into a pile on the way up, before they clear the mouth
       stack.forEach((m, n) => {
         const [x, y, deg] = PILE[n];
         tl.to(m.position, { x, y, z: inBag(n), duration: 0.45, ease: 'power2.inOut' }, when - 0.7)
@@ -140,7 +131,6 @@ export function buildEvidence({ hang }, { projects }, stage) {
     key: 'receipt', x: 7.0, y: -2.3, w: 1.85, h: 3.56, rot: -0.045, curl: 0.03, id: 'contact', label: 'Known channels', code: 'CONTACT'
   });
 
-  /* two notes, no more */
   for (const [note, x, y, rot] of [['noteWho', -1.45, 2.42, 0.14], ['noteKaun', 1.42, 2.4, -0.11]]) {
     hang(baked(note), { key: note, x, y, w: 0.54, h: 0.54, rot, curl: 0, z: 0.03, pin: null, taped: true });
   }

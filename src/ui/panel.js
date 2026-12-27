@@ -6,14 +6,13 @@ import { initScratch } from './scratch.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 
-// The paper that slides in beside the evidence.
+// the side sheet thingy
 export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   const panel = $('#panel');
   const scroller = $('#panel-scroll');
   const covers = [];
   let current = null;
 
-  /* fill in the static documents */
   for (const el of document.querySelectorAll('[data-set]')) {
     const v = settings[el.dataset.set];
     if (v) el.textContent = v;
@@ -29,7 +28,6 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   const resume = $('#resume');
   if (settings.resumeUrl) resume.href = settings.resumeUrl;
 
-  // Two phrases in the bio stay blacked out until scratched
   const bio = $('#bio');
   bio.replaceChildren(...String(settings.bio || '').split(/(experimental techniques|unique color palettes)/i).map((part, i) => {
     if (i % 2 === 0) return part;
@@ -42,7 +40,6 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   }));
   document.querySelectorAll('.redacted').forEach((b) => covers.push(initScratch(b)));
 
-  /* work list */
   $('#work-list').append(...projects.map((p, i) => {
     const li = document.createElement('li');
     const a = document.createElement('a');
@@ -65,6 +62,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   }));
   $('#work-list').addEventListener('pointerleave', () => current === 'work' && onPoint(null));
 
+  // stuff the project details in
   function fillCase(n) {
     const p = projects[n - 1];
     const total = projects.length;
@@ -76,7 +74,6 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     $('#case-desc').textContent = p.description || '';
     $('#case-img').src = p.image;
     $('#case-img').alt = `Cover image for ${p.title}`;
-    // Optional fields: shown only when written in data.json
     for (const key of ['process', 'outcome']) {
       $(`#case-${key}`).hidden = !p[key];
       $(`#case-${key} p`).textContent = p[key] || '';
@@ -101,9 +98,11 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     glide?.scrollTo(0, { immediate: true, force: true });
   }
 
-  // Weighted scrolling inside the documents; touch screens keep their own
   const glide = REDUCED ? null : new Lenis({ wrapper: scroller, content: scroller.firstElementChild, lerp: 0.11 });
-  // Reading down the page lets the camera drift down the evidence
+  scroller.addEventListener('scroll', () => {
+    const face = $('.sheet > .face', panel);
+    if (face) face.style.backgroundPositionY = `${-scroller.scrollTop}px`;
+  }, { passive: true });
   if (!REDUCED) {
     scroller.addEventListener('scroll', () => {
       const room = scroller.scrollHeight - scroller.clientHeight;
@@ -125,12 +124,10 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   });
   if (location.search.includes('purchased=1')) $('#purchased').hidden = false;
 
-  // Beside the picture, or below it
   const atSide = () => panel.offsetTop < innerHeight * 0.3 && panel.offsetLeft > innerWidth * 0.2;
 
   return {
     inset() {
-      // Where the stylesheet has put it, not where it has slid to so far
       const zoom = panel.currentCSSZoom || 1;
       return atSide() ? { right: innerWidth - panel.offsetLeft * zoom } : { bottom: innerHeight - panel.offsetTop * zoom };
     },

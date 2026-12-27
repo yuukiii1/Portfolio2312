@@ -1,14 +1,11 @@
 (() => {
   'use strict';
 
-  /* ==================== SHARED STORAGE KEYS (SYNCED WITH ADMIN.HTML) ==================== */
   const STORAGE_KEY = 'dheeman_portfolio_data_v2';
   const INQUIRIES_KEY = 'dheeman_portfolio_inquiries_v1';
 
-  /* ==================== CONFIG: FALLBACK DEFAULTS ==================== */
   const VIEWS = ['home', 'work', 'about', 'contact', 'store'];
 
-  // Fallback projects used only if opened offline via file:// without data.json / localStorage
   let PROJECTS = [
     {
       id: 1,
@@ -112,7 +109,6 @@
     }
   ];
 
-  /* ==================== SETTINGS & DATA HYDRATION ==================== */
   function applySettings(settings) {
     if (!settings) return;
     if (settings.name) {
@@ -215,7 +211,6 @@
   async function hydrateFromDataSource() {
     let source = null;
 
-    // 1. Try live Vercel cloud API when hosted
     if (window.location.protocol !== 'file:') {
       try {
         const apiRes = await fetch('/api/portfolio', { cache: 'no-store' });
@@ -223,21 +218,17 @@
           source = await apiRes.json();
         }
       } catch {
-        // Fall through to fresh data.json / local draft
       }
     }
 
-    // 2. Static bundled data.json (always fresh on reload)
     if (!source) {
       try {
         const res = await fetch('data.json', { cache: 'no-store' });
         if (res.ok) source = await res.json();
       } catch {
-        // Fall through to local draft if offline / file://
       }
     }
 
-    // 3. Local admin draft fallback (only when network/data.json unavailable)
     if (!source) {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -254,7 +245,6 @@
     }
   }
 
-  /* ==================== LIVE INDIA CLOCK ==================== */
   const clockEls = document.querySelectorAll('.live-clock');
 
   const receiptDateEl = document.getElementById('receipt-date');
@@ -287,7 +277,6 @@
   updateClock();
   setInterval(updateClock, 1000);
 
-  /* ==================== VIEW ROUTING + FILE TRANSITION ==================== */
   const viewSections = new Map(
     VIEWS.map((name) => [name, document.getElementById(`view-${name}`)])
   );
@@ -389,7 +378,6 @@
   window.addEventListener('hashchange', syncFromHash);
   syncFromHash();
 
-  /* ==================== WORK STAMP GRID & MODAL ==================== */
   const workGrid = document.getElementById('work-grid');
   const modal = document.getElementById('project-modal');
   const modalClose = document.getElementById('modal-close');
@@ -457,7 +445,6 @@
       }
 
       if (hasDragged) {
-        // Give dropped sticker a subtle organic resting tilt
         btn.style.setProperty('--rot', `${(tilt * 0.55).toFixed(1)}deg`);
         if (resetStampsBtn) resetStampsBtn.hidden = false;
         btn.dataset.skipClick = '1';
@@ -608,7 +595,6 @@
 
   renderWorkGrid();
 
-  /* ==================== RUBBER STAMP PERCENTAGE LOADER ==================== */
   const archiveLoader = document.getElementById('archive-loader');
   const loaderPercentEl = document.getElementById('loader-percent');
   const loaderStampEl = document.getElementById('loader-stamp');
@@ -627,7 +613,6 @@
     loaderStampEl.classList.add('is-slam');
   }
 
-  /* ==================== HERO NAME JITTER DECODE (0.5s) ==================== */
   const heroNameEl = document.querySelector('.hero-name');
   const JITTER_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789*#/+';
   let jitterRafId = null;
@@ -712,12 +697,10 @@
     isAssetsReady = true;
   });
 
-  // Hard safety cap so slow networks never trap visitors
   setTimeout(() => {
     isAssetsReady = true;
   }, 2000);
 
-  /* ==================== REDACTED SCRATCH-OFF REVEALS ==================== */
   const scratchInitters = [];
 
   function initRedactedBar(btn) {
@@ -750,11 +733,9 @@
       ctx.globalCompositeOperation = 'source-over';
       ctx.clearRect(0, 0, logicalW, logicalH);
 
-      // Solid black marker fill
       ctx.fillStyle = '#0a0a0a';
       ctx.fillRect(0, 0, logicalW, logicalH);
 
-      // Subtle dry-marker scratch grain
       ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
       for (let i = 0; i < 24; i += 1) {
         const y = Math.random() * logicalH;
@@ -780,14 +761,12 @@
       ctx.lineJoin = 'round';
 
       const from = lastPos || pos;
-      // Primary rough eraser stroke
       ctx.lineWidth = 10;
       ctx.beginPath();
       ctx.moveTo(from.x, from.y);
       ctx.lineTo(pos.x, pos.y);
       ctx.stroke();
 
-      // Secondary dry-scratch bristle marks
       ctx.lineWidth = 3.5;
       for (let i = 0; i < 2; i += 1) {
         const ox = (Math.random() - 0.5) * 9;
@@ -829,7 +808,6 @@
     });
 
     canvas.addEventListener('pointermove', (e) => {
-      // Scratch simply by sweeping the cursor across (or dragging on touch)
       if (e.pointerType === 'mouse' || isScratching) {
         scratchAt(getLocalPos(e));
       }
@@ -846,7 +824,6 @@
       checkCleared();
     });
 
-    // Click toggles full reveal/re-cover for accessibility
     btn.addEventListener('click', () => {
       if (btn.classList.contains('revealed')) {
         paintMarkerCover(true);
@@ -878,7 +855,6 @@
     requestAnimationFrame(refreshScratchBars);
   }
 
-  /* ==================== POLAROID STACK SHUFFLE ==================== */
   const stack = document.getElementById('polaroid-stack');
   const polaroidHint = document.getElementById('polaroid-hint');
 
@@ -914,7 +890,6 @@
     });
   }
 
-  /* ==================== HOME INTERACTIONS (STAMPS & GHOST PREVIEWS) ==================== */
   const homeView = document.getElementById('view-home');
   const inkStampLayer = document.getElementById('ink-stamp-layer');
   const STAMP_LABELS = [
@@ -930,7 +905,6 @@
 
   if (homeView && inkStampLayer) {
     homeView.addEventListener('click', (e) => {
-      // Ignore clicks on buttons, links, nav bar, header, or footer
       if (e.target.closest('button, a, .hero-nav, .home-top, .home-footer')) return;
 
       const rect = homeView.getBoundingClientRect();
@@ -950,7 +924,6 @@
 
       inkStampLayer.appendChild(mark);
 
-      // Keep DOM clean
       while (inkStampLayer.children.length > 14) {
         inkStampLayer.firstElementChild.remove();
       }
@@ -960,7 +933,6 @@
 
   }
 
-  /* ==================== CONTACT INTERACTIONS ==================== */
   const copyEmailBtn = document.getElementById('copy-email-btn');
   const copyFeedback = document.getElementById('copy-feedback');
 
@@ -979,7 +951,6 @@
     });
   }
 
-  /* ==================== GAMEPAD / CONTROLLER EASTER EGG ==================== */
   let gpRafId = null;
   let gpPrevButtons = [];
   let gpFocusIdx = 0;
@@ -1043,24 +1014,20 @@
     const isModalOpen = modal && !modal.hidden;
     const viewIdx = VIEWS.indexOf(currentView);
 
-    // D-Pad Left (14) or LB (4)
     if (index === 14 || index === 4) {
       if (isModalOpen) openModal(activeProjectIdx - 1);
       else showView(VIEWS[(viewIdx - 1 + VIEWS.length) % VIEWS.length]);
       return;
     }
-    // D-Pad Right (15) or RB (5)
     if (index === 15 || index === 5) {
       if (isModalOpen) openModal(activeProjectIdx + 1);
       else showView(VIEWS[(viewIdx + 1) % VIEWS.length]);
       return;
     }
-    // D-Pad Up (12) / Down (13) on WORK cycles focused stamp
     if (currentView === 'work' && !isModalOpen && (index === 12 || index === 13)) {
       updateStampFocus(gpFocusIdx + (index === 13 ? 1 : -1));
       return;
     }
-    // A / Cross (0) — primary action per page
     if (index === 0) {
       if (isModalOpen) {
         const href = modalBehance?.href;
@@ -1076,13 +1043,11 @@
       }
       return;
     }
-    // B / Circle (1) — back / close modal
     if (index === 1) {
       if (isModalOpen) closeModal();
       else if (currentView !== 'home') showView('home');
       return;
     }
-    // X / Square (2) — declassify next redacted bar on ABOUT, or shuffle stamp focus on WORK
     if (index === 2) {
       if (currentView === 'about') {
         const locked = Array.from(document.querySelectorAll('.redacted:not(.revealed)'));
@@ -1121,7 +1086,6 @@
     document.querySelectorAll('.stamp-card.gp-focus').forEach((c) => c.classList.remove('gp-focus'));
   });
 
-  // Secret keyboard trigger: type "ctrllr" on HOME to preview the achievement popup
   let cheatBuffer = '';
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
@@ -1134,7 +1098,6 @@
     }
   });
 
-  /* ==================== MOUSE SHAKE -> RETURN HOME ==================== */
   let shakeLastX = null;
   let shakeLastDir = 0;
   let shakeFlipTimes = [];
@@ -1165,7 +1128,6 @@
         shakeLastDir = 0;
         shakeCooldownUntil = now + 900;
 
-        // Close project modal if open before navigating home
         const modal = document.getElementById('project-modal');
         if (modal && !modal.hidden && typeof closeModal === 'function') {
           closeModal();
@@ -1179,7 +1141,6 @@
     shakeLastDir = dir;
   });
 
-  /* ==================== SUBTLE SCROLL-VELOCITY MOTION BLUR ==================== */
   const appShell = document.querySelector('.app-shell');
   let lastScrollY = window.scrollY;
   let scrollBlurTimer = null;
@@ -1204,7 +1165,6 @@
     );
   }
 
-  /* ==================== KEYBOARD NAVIGATION ==================== */
   document.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;

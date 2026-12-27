@@ -1,6 +1,5 @@
 import { sfx } from './ambience.js';
 
-// Marker over sensitive details. Sweep to scratch it off, or click to toggle.
 export function initScratch(btn) {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-hidden', 'true');

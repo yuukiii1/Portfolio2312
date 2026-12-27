@@ -1,4 +1,4 @@
-/* Rules for this file live in DESIGN.md. Run `npm run design` after editing. */
+/* receipt printer fonts ftw */
 @font-face { font-family: 'Merchant Copy'; src: url('/fonts/Merchant_Copy.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Merchant Copy Wide'; src: url('/fonts/Merchant_Copy_Wide.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Merchant Copy Doublesize'; src: url('/fonts/Merchant_Copy_Doublesize.woff2') format('woff2'); font-display: swap; }
@@ -9,7 +9,6 @@
   --ink: #26231d;
   --paper: #d6c6a5;
 
-  /* Carbon-copy stocks, one per document */
   --buff: #d6c6a5;
   --blue: #b7c4c6;
   --green: #b9c4a4;
@@ -20,7 +19,7 @@
   --wide: 'Merchant Copy Wide', monospace;
   --double: 'Merchant Copy Doublesize', monospace;
   --gothic: 'Jacquard 12', serif;
-  --grain: none; /* the relief, once it has arrived */
+  --grain: none;
   --edge: clamp(14px, 1.8vw, 28px);
 }
 
@@ -36,13 +35,12 @@ h1, h2, h3, b { font-weight: 400; }
 
 #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
-/* Every piece of paper: pale ripped fibre, then the printed face on top */
+/* every bit of paper gets its ripped edge from here */
 .sheet { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(-5px 8px 0 rgb(0 0 0 / .4)); pointer-events: none; }
 .sheet > span { position: absolute; inset: 0; background: #efe8d6; }
 .sheet > .face { background: var(--stock, var(--buff)) var(--grain) 0 0 / 512px; }
 #panel, .gate-card, #index, #tip, #tour, .hud .btn { isolation: isolate; }
 
-/* Rough ink sits behind the words, on empty layers, so lettering stays crisp */
 #gate .gate-card, .btn, .gate-room, #panel-close, .doc h3, .cells, .cells div, #work-list a { isolation: isolate; }
 .btn, .gate-room, .doc h3, .cells, .cells div, #work-list a { position: relative; }
 .btn::before, .gate-room::before, #panel-close::before, .doc h3::before, .cells::before, .cells div::before, #work-list a::before {
@@ -52,10 +50,9 @@ h1, h2, h3, b { font-weight: 400; }
 .btn:hover::before, .btn-main::before, .gate-room::before, #panel-close::before, .doc h3::before { background: var(--ink); }
 .cells::before { border: solid var(--ink); border-width: 0 0 2px 2px; }
 .cells div::before { border: solid var(--ink); border-width: 2px 2px 0 0; }
-#work-list a::before { border-bottom: 2px solid var(--ink); }
+#work-list a::before { border: 2px solid var(--ink); }
 #work-list a:is(:hover, :focus-visible)::before { background: var(--ink); }
 
-/* Two controls: a printed block, and a ruled box */
 .btn { display: inline-block; padding: 11px 13px 10px; font: 15px/1 var(--double); text-decoration: none; text-align: center; white-space: nowrap; }
 .btn:hover, .btn-main { color: var(--paper); }
 .btn-main { padding: 14px 16px 13px; font-size: 18px; }
@@ -65,18 +62,15 @@ h1, h2, h3, b { font-weight: 400; }
 .hud .btn::before { display: none; }
 .hud .btn:hover { color: var(--ink); --stock: #efe8d6; }
 
-/* ---------- opening: an evidence tag ---------- */
 #gate { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: clamp(16px, 4vw, 56px); }
 #gate.is-ready { align-items: flex-end; justify-content: flex-start; }
 .gate-card { position: relative; width: min(100%, 520px); padding: 32px 30px 28px; color: var(--ink); }
-/* Ripped by hand until the script arrives and does it properly */
 .gate-card:not(:has(> .sheet))::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--buff); clip-path: polygon(0% 0.4%, 4% 0.2%, 8% 0.6%, 12% 0.2%, 16% 0.1%, 20% 0.6%, 24% 1.4%, 28% 1.2%, 32% 1.1%, 36% 0.3%, 40% 0.8%, 44% 0.4%, 48% 0.3%, 52% 0.2%, 56% 0.3%, 60% 1.4%, 64% 1.2%, 68% 1.2%, 72% 1.2%, 76% 0.3%, 80% 0.5%, 84% 0.9%, 88% 1.1%, 92% 1.3%, 96% 1.3%, 99.9% 0%, 99.1% 5%, 99.0% 10%, 99.2% 15%, 99.7% 20%, 99.3% 25%, 99.9% 30%, 98.6% 35%, 98.7% 40%, 99.2% 45%, 99.5% 50%, 98.6% 55%, 99.1% 60%, 98.7% 65%, 98.7% 70%, 99.2% 75%, 99.4% 80%, 99.1% 85%, 99.4% 90%, 99.8% 95%, 100% 99.5%, 96% 98.8%, 92% 99.9%, 88% 99.9%, 84% 99.1%, 80% 99.6%, 76% 99.2%, 72% 99.3%, 68% 99.5%, 64% 98.5%, 60% 99.7%, 56% 99.4%, 52% 99.7%, 48% 99.1%, 44% 99.6%, 40% 99.5%, 36% 98.9%, 32% 99.5%, 28% 99.2%, 24% 98.6%, 20% 99.8%, 16% 99.9%, 12% 99.7%, 8% 98.9%, 4% 99.1%, 0.4% 100%, 0.5% 95%, 0.3% 90%, 0.7% 85%, 0.1% 80%, 1.0% 75%, 1.3% 70%, 1.4% 65%, 1.1% 60%, 1.4% 55%, 0.0% 50%, 0.4% 45%, 1.4% 40%, 1.2% 35%, 0.6% 30%, 1.4% 25%, 0.9% 20%, 1.2% 15%, 0.4% 10%, 0.3% 5%); }
 .gate-room { padding: 9px 10px 6px; color: var(--buff); font: 24px/1 var(--wide); }
 .gate-form { display: grid; grid-template-columns: 152px 1fr; margin-bottom: 14px; }
 .gate-form .cells div { padding-block: 7px; }
 #load-text { min-height: 1.3em; }
 
-/* The print is under a strip of blank card that rolls away to the right */
 .thumb { position: relative; overflow: hidden; isolation: isolate; display: grid; place-items: center; }
 .thumb::before { content: ''; position: absolute; inset: 0; z-index: 2; border: solid var(--ink); border-width: 0 0 2px 2px; filter: url(#rough); }
 .thumb img { display: block; width: 132px; height: auto; }
@@ -90,14 +84,12 @@ h1, h2, h3, b { font-weight: 400; }
 .gate-row { display: flex; gap: 8px; margin-top: 8px; }
 .gate-row .btn { flex: 1; }
 
-/* ---------- form cells ---------- */
 .cells { display: grid; grid-template-columns: 1fr 1fr; padding: 0 0 2px 2px; }
 .cells div { padding: 9px 11px 9px 9px; min-width: 0; }
 .cells .full { grid-column: 1 / -1; }
 dt { font: 24px/1 var(--copy); }
 dd { margin-top: 4px; font: 18px/1.3 var(--double); overflow-wrap: anywhere; }
 
-/* ---------- overlay ---------- */
 .hud { position: fixed; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: var(--edge); pointer-events: none; visibility: hidden; }
 .is-in .hud { visibility: visible; }
 .hud > *, .hud-end > *, .hud-tools > * { pointer-events: auto; }
@@ -119,13 +111,11 @@ body[data-view]:not([data-view='home'], [data-view='file']) :is(.hud-bottom, .hu
 #index .credit { padding: 12px 0 4px; border: 0; font: 22px/1 var(--copy); }
 #index :is(a, button):hover { background: var(--ink); color: var(--buff); }
 
-/* Hover label: a tie-on tag */
 #tip { --stock: #c4a878; position: fixed; z-index: 12; top: 0; left: 0; display: flex; gap: 12px; align-items: baseline; padding: 12px 16px 11px; color: var(--ink); pointer-events: none; white-space: nowrap; }
 #tip b { font: 17px/1 var(--double); }
 
 
 
-/* Camcorder: paper goes dark and only the lettering is left */
 body.is-night :is(#panel, #index, #tip, #tour, .hud .btn) { --stock: #0b140c; --paper: #0b140c; --buff: #0b140c; --ink: #a9d8a6; }
 .is-night .sheet > span { background-color: #1d2f1f; }
 body.is-night .hud .btn:hover { --stock: #1d2f1f; }
@@ -136,12 +126,10 @@ body.is-night .hud .btn:hover { --stock: #1d2f1f; }
 #night, #gyro { flex: none; }
 body[data-view]:not([data-view='home']) #gyro { display: none; }
 
-/* The switch has tripped: a note above the button that helps, and which way to look */
 #cue { --stock: #c4a878; position: absolute; left: var(--edge); bottom: calc(var(--edge) + 104px); width: 268px; padding: 16px 18px 15px; color: var(--ink); text-shadow: none; isolation: isolate; font: 26px/1 var(--copy); }
 #cue b { display: block; margin-bottom: 7px; font: 18px/1.2 var(--double); }
 #cue svg { position: absolute; left: 34px; top: calc(100% + 8px); width: 36px; height: 48px; fill: none; stroke: var(--paper); stroke-width: 6; }
 
-/* The visitor slip */
 #tour { position: fixed; z-index: 13; left: 0; right: 0; bottom: calc(var(--edge) + 56px); width: min(420px, 100vw - 32px); margin: auto; padding: 18px 20px; color: var(--ink); isolation: isolate; }
 #tour p { font: 28px/1.05 var(--copy); }
 #tour-no { font-size: 24px; margin-bottom: 10px; }
@@ -149,7 +137,6 @@ body[data-view]:not([data-view='home']) #gyro { display: none; }
 body:not([data-view='home']) #tour { display: none; }
 body:has(#tour:not([hidden])) #hint { display: none; }
 
-/* Controller */
 #crosshair { position: fixed; z-index: 60; top: 0; left: 0; width: 0; height: 0; display: none; pointer-events: none; }
 #crosshair::before, #crosshair::after { content: ''; position: absolute; background: var(--paper); outline: 1px solid #000; }
 #crosshair::before { left: -13px; top: -1px; width: 26px; height: 3px; }
@@ -159,13 +146,13 @@ body:has(#tour:not([hidden])) #hint { display: none; }
 .has-pad .hud-bottom { bottom: 26px; }
 .has-pad:not([data-view='home']) #pad-help { right: calc(min(480px, 42vw) + 48px); }
 
-/* ---------- documents ---------- */
 #panel { position: fixed; z-index: 20; top: 24px; right: 24px; bottom: 24px; width: min(480px, 42vw); color: var(--ink); }
 #panel[data-doc='case'] { --stock: var(--blue); }
+#panel:is([data-doc='work'], [data-doc='case'])::before { content: ''; position: absolute; z-index: -2; inset: -24px -24px -24px -420px; pointer-events: none; background: linear-gradient(to left, rgb(0 0 0 / .85), rgb(0 0 0 / .6) 55%, transparent); } /* scrim */
 #panel[data-doc='about'] { --stock: var(--green); }
 #panel[data-doc='contact'] { --stock: var(--white); }
 #panel[data-doc='store'] { --stock: var(--pink); }
-#panel-scroll { position: absolute; inset: 16px 14px; overflow-y: auto; overscroll-behavior: contain; padding: 14px 14px 28px; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+#panel-scroll { position: absolute; inset: 0; clip-path: var(--torn); overflow-y: auto; overscroll-behavior: contain; padding: 30px 28px 44px; scrollbar-width: none; }
 #panel-close { position: absolute; z-index: 2; top: 22px; right: 26px; padding: 12px 14px 10px; color: var(--stock, var(--buff)); font: 16px/1 var(--double); }
 #panel-close:hover { color: var(--ink); }
 #panel-close:hover::before { background: var(--stock, var(--buff)); }
@@ -177,7 +164,6 @@ body:has(#tour:not([hidden])) #hint { display: none; }
 .doc .note { margin-top: 14px; font-size: 26px; min-height: 1em; }
 .case-photo { margin: 0 0 18px; }
 .case-photo img { display: block; width: 100%; height: auto; }
-/* The pen drive beside the store slip already shows what is for sale */
 body:not(.no-webgl) .store-photo { display: none; }
 .store-photo { width: 50%; }
 .cells .email { user-select: text; }
@@ -190,10 +176,10 @@ body:not(.no-webgl) .store-photo { display: none; }
 #panel .btn-main { display: block; margin: 20px 0 8px; }
 .case-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 
+/* the case register */
 #work-list { list-style: none; }
-/* Work is a small contact sheet: every cover at a glance, the board still beside it */
-#work-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
-#work-list a { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 0 2px 8px; text-decoration: none; }
+#work-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; }
+#work-list a { display: flex; flex-direction: column; gap: 3px; height: 100%; padding: 8px 8px 10px; text-decoration: none; }
 #work-list img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 5px; }
 #work-list .no { font: 15px/1.2 var(--double); }
 #work-list .name { font: 15px/1.25 var(--double); }
@@ -204,13 +190,13 @@ body:not(.no-webgl) .store-photo { display: none; }
 .redacted canvas { position: absolute; left: 0; top: -2px; width: 100%; height: calc(100% + 3px); touch-action: none; }
 .redacted.revealed canvas { visibility: hidden; }
 
-/* ---------- tall and small screens: the document lies at the bottom ---------- */
-/* Controls are smaller to look at than to touch: each reaches past its own edge */
 :is(.hud, .doc) .btn::after, #panel-close::after { content: ''; position: absolute; inset: -7px -4px; }
 .doc .btn { position: relative; }
+/* phones and skinny windows */
 @media (max-width: 900px), (max-aspect-ratio: 23/20) {
   #panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; height: 58dvh; }
-  #panel-scroll { padding: 10px 6px calc(24px + env(safe-area-inset-bottom)); }
+  #panel:is([data-doc='work'], [data-doc='case'])::before { inset: -110px -100vw 0; background: linear-gradient(to top, rgb(0 0 0 / .85), rgb(0 0 0 / .6) 55%, transparent); } /* scrim */
+  #panel-scroll { padding: 26px 24px calc(36px + env(safe-area-inset-bottom)); }
   .doc h2 { font-size: 34px; }
   #tour { bottom: 130px; }
   .commission, [data-view='file'] :is(#sound, #night) { display: none; }
@@ -228,7 +214,6 @@ body:not(.no-webgl) .store-photo { display: none; }
   .thumb img { width: 104px; }
   .has-pad:not([data-view='home']) #pad-help { display: none; }
 }
-/* Tablets held upright: a sheet, not a banner */
 @media (min-width: 640px) and (max-aspect-ratio: 23/20) {
   #panel { left: 50%; right: auto; width: min(680px, 94vw); margin-left: calc(min(680px, 94vw) / -2); height: 50dvh; }
   .hud .btn { padding: 12px 13px 11px; font-size: 15px; }
@@ -244,8 +229,9 @@ body:not(.no-webgl) .store-photo { display: none; }
   .doc h2 { font-size: 27px; }
   .doc .cells dd { font-size: 15px; }
 }
-/* Phones on their side: little height, so everything lies flatter */
+/* phone turned sideways, everything squished */
 @media (max-height: 480px) and (min-aspect-ratio: 23/20) {
+  #panel:is([data-doc='work'], [data-doc='case'])::before { inset: 0 0 0 -140px; background: linear-gradient(to left, rgb(0 0 0 / .85), rgb(0 0 0 / .6) 55%, transparent); } /* scrim */
   #panel { top: 0; left: auto; right: 0; bottom: 0; width: 50vw; height: auto; margin: 0; }
   .hud { padding: 10px max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); }
   .hud .btn { padding: 9px 10px 8px; font-size: 13px; }
@@ -253,7 +239,9 @@ body:not(.no-webgl) .store-photo { display: none; }
   #back { left: max(12px, env(safe-area-inset-left)); }
   #night, #gyro { left: max(12px, env(safe-area-inset-left)); bottom: 10px; }
   #gyro:not([hidden]) ~ #night { bottom: 48px; }
-  #index { top: 46px; max-height: calc(100dvh - 60px); overflow-y: auto; }
+  #index { top: 46px; width: 440px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+  #index[hidden] { display: none; }
+  #index .credit { grid-column: 1 / -1; }
   #index :is(a, button) { padding-block: 8px 7px; }
   .gate-card { padding: 16px 20px 14px; }
   .gate-form { margin-bottom: 10px; }
@@ -261,7 +249,6 @@ body:not(.no-webgl) .store-photo { display: none; }
   .thumb img { width: 92px; }
   .btn-main { padding-block: 10px 9px; }
 }
-/* Big desks */
 @media (min-width: 2200px) and (min-height: 1100px) {
   #tour { zoom: 1.35; }
   .gate-card, .hud > *, #panel, #index { zoom: 1.35; }

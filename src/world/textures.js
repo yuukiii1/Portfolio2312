@@ -1,18 +1,15 @@
 import { blankCanvas, tearCanvas } from './torn.js';
 
-// Everything on the board that isn't a photo is drawn here, on 2D canvases.
 
 export const PAL = {
   ink: '#26231d', faded: '#39362f', paper: '#d6c6a5', bright: '#e6dcc4',
   manila: '#c4a878', red: '#8c2925'
 };
-// The house fonts and nothing else. See DESIGN.md for what each one is for.
 const COPY = "'Merchant Copy'";
 const WIDE = "'Merchant Copy Wide'";
 const DOUBLE = "'Merchant Copy Doublesize'";
 const GOTHIC = "'Jacquard 12'";
 
-// Seeded so the board looks the same on every visit
 let seed = 2312;
 export const reseed = (n) => { seed = (Math.abs(n) % 2147483646) + 1; };
 export function rnd(a = 1, b) {
@@ -23,12 +20,10 @@ export function rnd(a = 1, b) {
 
 function make(w, h) {
   const c = blankCanvas(Math.round(w), Math.round(h));
-  // Workers hand their canvases over as pixels, so keep those in main memory
   return [c, c.getContext('2d', { willReadFrequently: typeof document === 'undefined' })];
 }
 
-// Specks of dirt and fibre, drawn once and laid down as a repeating sheet
-const DIRT = 0.12; // the dirtiest paper there is; cleaner sheets lay it on thinner
+const DIRT = 0.12;
 const TILE = 512;
 let specks = null;
 function speckle() {
@@ -41,6 +36,7 @@ function speckle() {
   return specks = c;
 }
 
+// paper colour plus grime
 function stock(x, w, h, color, { grain = 0.07, stain = 0.16 } = {}) {
   x.fillStyle = color;
   x.fillRect(0, 0, w, h);
@@ -65,7 +61,6 @@ function stock(x, w, h, color, { grain = 0.07, stain = 0.16 } = {}) {
 
 const rip = (c, amp, rim = amp * 0.8) => tearCanvas(c, amp, rim, rnd);
 
-// Handling marks: creases, scuffs and a rubbed corner
 function wear(x, w, h, n = 5) {
   x.save();
   x.lineCap = 'round';
@@ -105,7 +100,6 @@ function wrap(x, text, px, py, maxW, lh, maxLines = 99) {
 }
 
 function fit(x, text, maxW, size, family) {
-  // These faces scale evenly, so one measurement gives the answer
   x.font = `${size}px ${family}`;
   const wide = x.measureText(text).width;
   if (wide > maxW) x.font = `${size = Math.max(8, Math.floor(size * maxW / wide))}px ${family}`;
@@ -120,7 +114,6 @@ function crease(x, W, H, vertical, at) {
   x.fillRect(p[0] + (vertical ? 3 : 0), p[1] + (vertical ? 0 : 3), p[2], p[3]);
 }
 
-// Black section bar with the lettering knocked out, as on printed forms
 function bar(x, text, px, py, w, size) {
   x.fillStyle = PAL.ink;
   x.fillRect(px, py, w, size * 1.15);
@@ -130,8 +123,6 @@ function bar(x, text, px, py, w, size) {
   x.fillStyle = PAL.ink;
 }
 
-// Keep a second canvas holding only the words the camcorder should pick out.
-// `draw` repeats those calls, so both copies land in the same place.
 function pickOut(out, draw) {
   const [c, x] = make(out.width, out.height);
   x.fillStyle = '#fff';
@@ -156,10 +147,7 @@ function rubber(x, text, px, py, size, rot, color = PAL.red) {
   x.restore();
 }
 
-/* ---------- room ---------- */
 
-// Colour and height. Pressed granules, gouges, and pale patches where older
-// cases hung for years.
 export function cork() {
   const W = 3072;
   const H = 1760;
@@ -188,7 +176,6 @@ export function cork() {
     }
   };
   for (let i = 0; i < 26000; i++) chip(rnd(W), rnd(H), rnd(4, 17), tones[Math.floor(rnd(tones.length))], Math.round(rnd(60, 215)), rnd(0.35, 0.85));
-  // Crumbs are too small to have a shape
   for (let i = 0; i < 42000; i++) {
     const [px, py, w, h] = [rnd(W), rnd(H), rnd(2, 7), rnd(1.5, 5)];
     const lift = Math.round(rnd(30, 240));
@@ -199,10 +186,8 @@ export function cork() {
     y.fillStyle = `rgb(${lift},${lift},${lift})`;
     y.fillRect(px, py, w, h);
   }
-  // Crumbled-out pits
   for (let i = 0; i < 520; i++) chip(rnd(W), rnd(H), rnd(3, 11), '#2a1407', 8, 0.8);
   x.globalAlpha = y.globalAlpha = 1;
-  // Sheets that came down left their shape behind
   for (let i = 0; i < 9; i++) {
     const w = rnd(260, 520);
     x.save();
@@ -222,7 +207,6 @@ export function cork() {
     x.fillStyle = g;
     x.fillRect(0, 0, W, H);
   }
-  // Pin holes and scratches
   for (let i = 0; i < 700; i++) {
     const px = rnd(W);
     const py = rnd(H);
@@ -250,7 +234,6 @@ export function cork() {
   return [c, b];
 }
 
-// Tileable height of handled paper: soft crumple facets, then fibre
 export function paperHeight(size = 768) {
   const [c, x] = make(size, size);
   const im = x.createImageData(size, size);
@@ -271,7 +254,6 @@ export function paperHeight(size = 768) {
             const q = cells[((cv + dy + n) % n) * n + ((cu + dx + n) % n)];
             const ax = u - cu - dx - q[0];
             const ay = v - cv - dy - q[1];
-            // Facets blend into each other: a soft fold, not a crack
             const near = Math.exp(-14 * (ax * ax + ay * ay));
             sum += near;
             lift += near * (ax * q[2] + ay * q[3]);
@@ -279,7 +261,6 @@ export function paperHeight(size = 768) {
         }
         h += (lift / sum) * amp * 0.62;
       }
-      // Fibre: noise smeared along two directions
       const g = (a, b) => grain[((j + b + size) % size) * size + ((i + a + size) % size)];
       h += ((g(0, 0) + g(1, 0) + g(2, 0) + g(3, 1)) / 4 - 0.5) * 0.2 + ((g(0, 1) + g(0, 2) + g(1, 3)) / 3 - 0.5) * 0.12;
       const p = (j * size + i) * 4;
@@ -291,7 +272,6 @@ export function paperHeight(size = 768) {
   return c;
 }
 
-// The same relief lit from the upper left, as a see-through layer for the page
 export function paperShade() {
   const src = paperHeight(512);
   const n = src.width;
@@ -313,7 +293,6 @@ export function paperShade() {
   return c;
 }
 
-// Colour and height. Cream paint above, institutional green below.
 export function brick() {
   const [c, x] = make(2048, 1024);
   const [b, y] = make(2048, 1024);
@@ -364,7 +343,6 @@ export function wood() {
   return c;
 }
 
-// Boards: worn floor, or a desk top when fine
 export function planks(fine = false) {
   const [c, x] = make(1024, 1024);
   x.fillStyle = fine ? '#5a3b22' : '#43372b';
@@ -389,7 +367,6 @@ export function planks(fine = false) {
   return c;
 }
 
-/* ---------- case photographs ---------- */
 
 const PRINT = { border: 0.1, foot: 0.25 };
 const printHeight = (w, img) => (w - PRINT.border * 2) * (img.height / img.width) + PRINT.border + PRINT.foot;
@@ -430,7 +407,6 @@ export function polaroid(img, q = 1) {
   return rip(c, 7 * q, 5 * q);
 }
 
-/* ---------- documents ---------- */
 
 export function sticky(text, color) {
   const [c, x] = make(300, 300);
@@ -481,7 +457,6 @@ export function newspaper(masthead, headline, body, img) {
   const rows = Math.floor((835 - y) / 22);
   for (let col = 0; col < 3; col++) wrap(x, copy.slice(col * 31).join(' '), 30 + col * 192, y, 172, 22, rows);
   crease(x, 620, 860, false, 430);
-  // Left out in the rain, then the sun: ink lifts, water leaves tide lines
   x.fillStyle = 'rgba(214,203,174,.5)';
   x.fillRect(0, 0, 620, 860);
   for (let i = 0; i < 6; i++) {
@@ -505,7 +480,6 @@ export function cityMap(img) {
   return rip(c, 34, 22);
 }
 
-// Ink ridges inside a set of capsules: [x1, y1, x2, y2, radius]
 function ridges(x, W, H, shapes, freq, ink = [24, 24, 24]) {
   const im = x.getImageData(0, 0, W, H);
   const d = im.data;
@@ -531,7 +505,6 @@ function ridges(x, W, H, shapes, freq, ink = [24, 24, 24]) {
   x.putImageData(im, 0, 0);
 }
 
-// Everything but the lettering
 function handBase(ink) {
   const [c, x] = make(520, 680);
   stock(x, 520, 680, '#c4b99d');
@@ -623,9 +596,7 @@ export function receipt(s) {
   });
 }
 
-/* ---------- lamp ---------- */
 
-// Station-green enamel, chipped to the steel along the rim. V runs neck to rim.
 export function enamel() {
   const [c, x] = make(2048, 512);
   const [b, y] = make(2048, 512);
@@ -637,7 +608,6 @@ export function enamel() {
     x.fillStyle = `rgba(${rnd() > 0.5 ? '8,18,13' : '120,150,130'},${rnd(0.12)})`;
     x.fillRect(rnd(2048), rnd(512), rnd(1, 9), rnd(1, 3));
   }
-  // Canvas y=0 is the end of the profile, which is the rim
   for (let i = 0; i < 150; i++) {
     const px = rnd(2048);
     const py = i < 110 ? rnd() ** 2 * 60 : rnd(512);
@@ -682,8 +652,6 @@ export function braid() {
   return c;
 }
 
-// What the shade lets through, as the bulb sees it. half: half-angle covered;
-// dip: how far below level the light points. Everything above the rim is black.
 export function lampThrow(half, dip) {
   const n = 1024;
   const [c, x] = make(n, n);
@@ -695,7 +663,6 @@ export function lampThrow(half, dip) {
       const dy = (1 - (j + 0.5) / n * 2) * k;
       const len = Math.hypot(dx, dy, 1);
       const down = Math.asin((Math.sin(dip) - dy * Math.cos(dip)) / len);
-      // The rim eats the light over a few degrees because the bulb has width
       const t = Math.max(0, Math.min(1, (down - 0.02) / 0.1));
       const v = 255 * t * t * (3 - 2 * t);
       const p = (j * n + i) * 4;
@@ -720,7 +687,6 @@ export function flyShadow() {
   return c;
 }
 
-// Handled metal: colour with tarnish gathered in blots, and its roughness
 export function metal(tone, tarnish) {
   const [c, x] = make(512, 512);
   const [b, y] = make(512, 512);
@@ -779,7 +745,6 @@ export function tape() {
   return c;
 }
 
-// Drawn metal: hairlines along the plug, wear at the mouth, deeper scratches
 export function brushed() {
   const [c, x] = make(512, 512);
   const [b, y] = make(512, 512);
@@ -812,7 +777,6 @@ export function brushed() {
       k.stroke();
     }
   }
-  // Tarnish creeping in from the edges, with a few rust pits
   for (let i = 0; i < 70; i++) {
     const side = rnd() > 0.5;
     const px = side ? rnd(512) : rnd() > 0.5 ? rnd(40) : 512 - rnd(40);
@@ -828,7 +792,6 @@ export function brushed() {
   return [c, b];
 }
 
-// Plate on the lamp switch
 export function switchPlate() {
   const [c, x] = make(546, 798);
   const [b, y] = make(546, 798);
@@ -846,7 +809,6 @@ export function switchPlate() {
     k.fillText('ON', 118, 440);
     k.fillText('OFF', 118, 640);
   }
-  // Paint rubbed away by thumbs either side of the lever
   const g = x.createRadialGradient(273, 490, 60, 273, 490, 190);
   g.addColorStop(0, 'rgba(24,20,15,.55)');
   g.addColorStop(1, 'rgba(24,20,15,0)');
@@ -855,7 +817,6 @@ export function switchPlate() {
   return [c, b];
 }
 
-// Paint knocked off down to metal: dark core, pale primer rim, dropped relief
 function chips(x, y, w, h, n, core, size = 0.045) {
   for (let i = 0; i < n; i++) {
     const edge = rnd() > 0.45;
@@ -872,10 +833,7 @@ function chips(x, y, w, h, n, core, size = 0.045) {
   }
 }
 
-/* ---------- the room next door ---------- */
 
-// Old steel door: gloss paint gone chalky, rust coming through, and marks
-// round the lock made by somebody in a hurry.
 export function doorFace() {
   const W = 1000;
   const H = 2400;
@@ -894,7 +852,6 @@ export function doorFace() {
     y.fillRect(rnd(W), py, rnd(1, 5), rnd(20, 220));
   }
   chips(x, y, W, H, 420, '#4a2b18', 0.026);
-  // Rust weeping down from the chips
   for (let i = 0; i < 60; i++) {
     const px = rnd() > 0.5 ? rnd(W) : rnd() > 0.5 ? rnd(80) : W - rnd(80);
     const py = rnd(H);
@@ -905,7 +862,6 @@ export function doorFace() {
     x.fillStyle = g;
     x.fillRect(px, py, rnd(2, 10), len);
   }
-  // Four fingers dragged down and across, then smaller scrapes at the lock
   const gouge = (px, py, qx, qy, lw) => {
     for (const [k, col, off] of [[x, '#2a1d14', 0], [x, 'rgba(206,214,196,.7)', lw * 0.7], [y, '#000', 0]]) {
       k.strokeStyle = col;
@@ -931,7 +887,6 @@ export function doorFace() {
   return [c, b];
 }
 
-// Frosted glass with wire cast in it, wiped once by a hand
 export function wiredGlass() {
   const [c, x] = make(560, 800);
   x.fillStyle = '#a5ab98';
@@ -960,7 +915,6 @@ export function wiredGlass() {
 }
 
 
-// Smooth random field, 0..255
 function clouds(w, h, cells) {
   const [c, x] = make(w, h);
   const [n, y] = make(cells, Math.max(2, Math.round((cells * h) / w)));
@@ -975,7 +929,6 @@ function clouds(w, h, cells) {
   return x.getImageData(0, 0, w, h).data;
 }
 
-// Three-strand rope: U runs along it, V round it
 export function hemp() {
   const [c, x] = make(256, 256);
   const [b, y] = make(256, 256);
@@ -1028,8 +981,6 @@ export function fur() {
   return [c, b];
 }
 
-// Dried blood. Shapes are laid down as thickness, then broken up by two noise
-// fields and cut off, which gives ragged edges, dry patches and dark rims.
 export function blood(w, h, { smear = true, hands = 3, runs = 22, spatter = 420, pool = false, hand = w * 0.021 } = {}) {
   const [c, x] = make(w, h);
   x.fillStyle = x.strokeStyle = '#fff';
@@ -1040,13 +991,11 @@ export function blood(w, h, { smear = true, hands = 3, runs = 22, spatter = 420,
     x.ellipse(px, py, rx, ry, a, 0, 7);
     x.fill();
   };
-  // Thins as it falls, stops at a bead
   const run = (px, py, len, r) => {
     for (let t = 0; t < 1; t += 1.5 / len) blot(px + Math.sin(t * 5 + px) * r * 0.3, py + t * len, r * (0.75 - 0.4 * t), 2, 0, 0.85 - 0.25 * t);
     blot(px + Math.sin(5 + px) * r * 0.3, py + len, r * 0.6, r * 0.95);
   };
   if (smear) {
-    // Something heavy dragged along the wall: many fine bristles, one path
     for (let i = 0; i < 130; i++) {
       const o = rnd(-1, 1);
       const y0 = h * 0.4 + o * h * 0.055;
@@ -1078,7 +1027,6 @@ export function blood(w, h, { smear = true, hands = 3, runs = 22, spatter = 420,
     x.rotate(rnd(-0.5, 0.5));
     const k = hand;
     const side = rnd() > 0.5 ? 1 : -1;
-    // Heel, thumb mound and the pads under the fingers; the hollow stays bare
     blot(side * -0.35 * k, 0.55 * k, 0.55 * k, 0.62 * k, 0.3 * side, 0.9);
     blot(side * 0.5 * k, 0.45 * k, 0.42 * k, 0.72 * k, -0.2 * side, 0.85);
     blot(0, -0.45 * k, 0.95 * k, 0.4 * k, 0.08 * side, 0.95);
@@ -1095,7 +1043,6 @@ export function blood(w, h, { smear = true, hands = 3, runs = 22, spatter = 420,
     for (let f = 0; f < 4; f++) if (rnd() > 0.35) run((f - 1.5) * 0.48 * k, k * rnd(-0.3, 0.8), k * rnd(1, 4.5), k * 0.1);
     x.restore();
   }
-  // Cast off from two swings: drops stretch away from where they started
   for (let i = 0; i < spatter; i++) {
     const [ox, oy] = i % 3 ? [0.3, 0.36] : [0.62, 0.5];
     const a = rnd(6.28);
@@ -1140,7 +1087,6 @@ export function tiles() {
       y.beginPath();
       y.roundRect(q * 128 + 4, r * 128 + 4, 120, 120, 9);
       y.fill();
-      // Glaze pooled unevenly, dirt gathered against the grout
       const [tx, ty] = [q * 128 + 64, r * 128 + 64];
       const dirt = x.createRadialGradient(tx + rnd(-16, 16), ty + rnd(-20, 6), 44, tx, ty, 88);
       dirt.addColorStop(0, 'rgba(46,38,20,0)');
@@ -1149,7 +1095,6 @@ export function tiles() {
       x.fillRect(q * 128 + 4, r * 128 + 4, 120, 120);
       const kind = rnd();
       if (kind > 0.93) {
-        // Cracked corner to corner
         const pts = [[4, rnd(20, 100)], [rnd(30, 60), rnd(30, 90)], [rnd(70, 95), rnd(20, 100)], [124, rnd(20, 100)]];
         for (const [k, col, lw] of [[x, 'rgba(22,18,10,.9)', 2], [y, '#000', 3]]) {
           k.strokeStyle = col;
@@ -1159,7 +1104,6 @@ export function tiles() {
           k.stroke();
         }
       } else if (kind > 0.905) {
-        // Fallen off: mortar with trowel ridges
         x.fillStyle = '#4c4636';
         x.fillRect(q * 128, r * 128, 128, 128);
         y.fillStyle = '#101010';
@@ -1190,9 +1134,7 @@ export function tiles() {
   return [c, b];
 }
 
-/* ---------- plastic ---------- */
 
-// Fine moulded grain with a few pocket scratches
 export function moulding() {
   const [c, x] = make(512, 512);
   x.fillStyle = '#a0a0a0';
@@ -1238,12 +1180,10 @@ export function plasticBack(w, h) {
   return c;
 }
 
-// Colour (with alpha) and relief for a press-seal bag
 export function plasticFilm(w, h, printed) {
   const s = 300;
   const [c, x] = make(w * s, h * s);
   const [b, y] = make(w * s, h * s);
-  // Red: clear-coat. Green: roughness. The label is matt so it can be read.
   const [m, z] = make(w * 40, h * 40);
   z.fillStyle = 'rgb(255,70,0)';
   z.fillRect(0, 0, m.width, m.height);
@@ -1253,10 +1193,7 @@ export function plasticFilm(w, h, printed) {
   x.clip();
   x.fillStyle = 'rgba(222,232,228,.09)';
   x.fillRect(0, 0, W, H);
-  // Slack film: broad dents first, then sharp creases. Light finds these; no
-  // highlight is painted on.
   y.drawImage(paperHeight(256), 0, 0, W, H);
-  // Creases pull in from the edges and the seal
   for (let i = 0; i < 46; i++) {
     const side = rnd() > 0.5;
     const px = side ? (rnd() > 0.5 ? 0 : W) : rnd(W);
@@ -1273,7 +1210,6 @@ export function plasticFilm(w, h, printed) {
       k.stroke();
     }
   }
-  // Heat-sealed sides, press seal across the top
   x.strokeStyle = 'rgba(225,230,225,.24)';
   x.lineWidth = 12;
   x.strokeRect(10, 10, W - 20, H - 20);
@@ -1311,7 +1247,6 @@ export function plasticFilm(w, h, printed) {
   return [c, b, m];
 }
 
-/* ---------- the file ---------- */
 
 export function manilaBlank(w, h, color = PAL.manila) {
   const [c, x] = make(w * 300, h * 300);
@@ -1333,13 +1268,11 @@ export function folderCover(s, count) {
   x.font = `32px ${DOUBLE}`;
   [`CONTAINS ${count} CASES`, `BASED ${s.location}`].forEach((t, i) => x.fillText(t, 72, 360 + i * 50));
   rubber(x, s.commissionOpen === false ? 'COMMISSIONS CLOSED' : 'COMMISSIONS OPEN', 640, 1150, 78, -0.07);
-  // tea ring
   x.strokeStyle = 'rgba(80,42,12,.2)';
   x.lineWidth = 13;
   x.beginPath();
   x.arc(190, 1120, 118, 0.4, 5.9);
   x.stroke();
-  // worn hinge and soft handling creases
   crease(x, 1044, 1368, true, 34);
   x.strokeStyle = 'rgba(255,240,205,.35)';
   x.lineWidth = 3;
@@ -1390,7 +1323,6 @@ export function folderInside(s, img) {
   bar(x, 'SUBJECT', 130, 124, 784, 76);
   const k = Math.min(img.width, img.height);
   x.drawImage(img, 0, 0, k, k, 130, 240, 400, 400);
-  // Printed a tenth brighter than the file: the same picture added over itself
   x.globalCompositeOperation = 'lighter';
   x.globalAlpha = 0.1;
   x.drawImage(img, 0, 0, k, k, 130, 240, 400, 400);
@@ -1410,7 +1342,6 @@ export function folderInside(s, img) {
 export const INDEX_ROWS = [
   ['work', 'WORK'], ['about', 'ABOUT'], ['contact', 'CONTACT'], ['store', 'STORE'], ['resume', 'RESUME']
 ];
-// Row geometry as fractions of the sheet height, shared with hit-testing
 export const INDEX_TOP = 0.2;
 export const INDEX_ROW = 0.128;
 

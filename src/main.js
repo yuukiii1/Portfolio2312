@@ -21,10 +21,10 @@ const $ = (s) => document.querySelector(s);
 const STAMPS = ['ARCHIVED', 'CONFIDENTIAL', 'DS *', 'HIRE ME', 'IK YOU ARE ENJOYING IT', 'BHENCH*D', 'TMKC LAWDE BAS KAR'];
 
 if (import.meta.env.DEV && location.search === '?bake') await import('./core/bakeout.js').then((m) => m.bakeOut());
-tearElement($('.gate-card'), 13, 9); // it is already on show
+tearElement($('.gate-card'), 13, 9);
 const loader = createLoader();
-const board = gl && loadBoard(() => loader.set(0.35)); // under way while everything else downloads
-const phone = PHONE ? import('./ui/gyro.js') : null; // only things held in the hand can be moved to look around
+const board = gl && loadBoard(() => loader.set(0.35));
+const phone = PHONE ? import('./ui/gyro.js') : null;
 loadFonts();
 const data = await loadData().catch((err) => {
   loader.fail('The file did not arrive. Check your connection and refresh.');
@@ -40,7 +40,6 @@ let input = null;
 let pad = { rumble() {} };
 let gyro = null;
 
-/* ---------- routing: the hash is the single source of truth ---------- */
 function parse() {
   const raw = location.hash.slice(1).toLowerCase();
   const m = raw.match(/^work\/(\d+)$/);
@@ -78,7 +77,6 @@ function hint() {
   return TOUCH ? 'Tap the file to open it' : 'Click the file to open it';
 }
 
-/* ---------- always-available controls ---------- */
 $('#sound').addEventListener('click', async () => {
   const on = await ambience.toggle();
   $('#sound').lastChild.textContent = on ? 'Sound on' : 'Sound off';
@@ -91,7 +89,6 @@ $('#index-toggle').addEventListener('click', () => {
   $('#index-toggle').setAttribute('aria-expanded', String(open));
 });
 $('#back').addEventListener('click', back);
-// One step back: close the index, or return to the board
 function back() {
   if (!$('#index').hidden) $('#index-toggle').click();
   else if (tour.open) tour.close();
@@ -115,9 +112,9 @@ function step(by) {
   }
 }
 
-// The switch on the wall, also on L and in the index
 let lampOn = true;
 let tripped = false;
+// lights on, lights off
 function toggleLamp(short = false) {
   if (!world || !entered) return;
   lampOn = !lampOn;
@@ -127,23 +124,22 @@ function toggleLamp(short = false) {
   ambience.lamp(lampOn);
   pad.rumble(0.2, 0.5, 60);
   if (lampOn) cue(false);
-  // The light is back, so there is nothing left to film in the dark
   if (mended && document.body.classList.contains('is-night')) toggleNight();
   $('#lamp').textContent = lampOn ? 'Turn lamp off' : 'Turn lamp on';
   $('#hint').textContent = hint();
 }
 $('#lamp').addEventListener('click', () => toggleLamp());
 
-// After a short: a note above the night vision button, pointing at it
 let nod = null;
+// poke the visitor toward night vision
 function cue(on) {
   $('#cue').hidden = !on;
   nod?.kill();
   nod = on && !REDUCED ? gsap.fromTo('#cue svg', { y: 0 }, { y: 9, duration: 0.55, ease: 'sine.inOut', repeat: -1, yoyo: true }) : null;
 }
 
-// Camcorder: sees in the dark, and picks out the lettering that matters
 let taping = 0;
+// spooky camcorder mode
 function toggleNight() {
   if (!world || !entered) return;
   const on = document.body.classList.toggle('is-night');
@@ -161,21 +157,16 @@ function toggleNight() {
 }
 $('#night').addEventListener('click', toggleNight);
 
-// Every other control: a finger on paper
 document.addEventListener('click', (e) => {
   if (e.target.closest('a, button')) sfx('tap', { volume: 0.7 });
 }, true);
 
-/* ---------- start ---------- */
-// Each step shows the thing itself: the camera closes in, or the index opens
 watchTransitions();
 const tour = createTutorial((step, card) => {
   const listed = step === 3;
   $('#index').hidden = !listed;
   $('#index-toggle').setAttribute('aria-expanded', String(listed));
-  // Leaving the board already sends the camera where it is going
   if (view !== 'home') return;
-  // Keep the subject above the slip
   world?.tour(step, step === null ? {} : { bottom: Math.min(innerHeight - card.offsetTop, innerHeight * 0.6) });
 });
 $('#how').addEventListener('click', () => {
@@ -194,13 +185,12 @@ panel = createPanel(data, {
   onPoint: (id) => world?.point(id)
 });
 
+// front door of the whole thing
 const gate = $('#gate');
-// The form can be used before the room is finished: the wish is remembered, and
-// granted once the room is up and its pictures have had a moment to arrive
 let roomReady;
 const room = new Promise((done) => { roomReady = done; });
 let asked = false;
-let skipped = false; // chose to go without the slip
+let skipped = false;
 async function begin(cut, work = false) {
   if (entered || asked) return;
   asked = true;
@@ -214,17 +204,15 @@ async function begin(cut, work = false) {
 $('#enter').addEventListener('click', () => begin(REDUCED));
 $('#skip').addEventListener('click', () => { window.wish = 'skip'; begin(true); });
 $('#see-work').addEventListener('click', () => begin(true, true));
-// Tapped before this script had arrived
 if (window.wish) begin(window.wish !== 'enter' || REDUCED, window.wish === 'see-work');
 let intro = null;
-let sharp = null; // settles when every thumbnail has been replaced
+let sharp = null;
 try {
   if (!gl) throw new Error('WebGL is not available');
   const sheets = drawSheets(data, () => loader.set(0.45));
   world = await createWorld(openStage($('#scene')), data, { board, sheets }, (p) => loader.set(0.45 + p * 0.5));
   intro = createIntro(world);
 } catch (err) {
-  // No WebGL: the index and every document still work
   console.error(err);
   document.body.classList.add('no-webgl');
 }
@@ -234,21 +222,18 @@ function enter(cut) {
   entered = true;
   document.body.classList.add('is-in');
   if (world) {
-    // The rest arrives behind the visitor's back, once the opening shot is over
     const settle = () => {
       if (intro.isRunning()) return setTimeout(settle, 500);
-      if (!DEBUG) world.wakePaper(); // swinging paper would fight the launcher
+      if (!DEBUG) world.wakePaper();
       world.buildAway().catch((err) => console.warn('Next room unavailable', err));
     };
     setTimeout(settle, LITE ? 3000 : 1500);
-    // Nothing happens on its own while parts are being placed
     if (!DEBUG) createShortCircuit(world, () => view === 'home' && !tour.open && lampOn && !document.body.classList.contains('is-night') && $('#index').hidden
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving() && world.rig.look.turn < 0.01, () => {
       if (!lampOn) return;
       cue(true);
       toggleLamp(true);
     });
-    // Never while something is open, moving, or in the visitor's hand
     if (!DEBUG) createIdleManager(world, () => (view === 'home' || view === 'file') && !tour.open && $('#index').hidden
       && !input.isBusy() && !intro.isRunning() && !world.folder.isMoving(), (kind) => {
       ambience.nextRoom(kind !== null);
@@ -270,7 +255,6 @@ function enter(cut) {
   else {
     intro?.reveal();
   }
-  // Somebody who pressed Explore gets the slip once the camera has arrived
   if (world && asked && !skipped) {
     const offer = () => (intro.isRunning() ? setTimeout(offer, 300) : tour.start());
     offer();
@@ -322,13 +306,11 @@ if (world) {
     $('#hint').textContent = hint();
   });
   $('#gyro').hidden = !gyro?.supported;
-  // Asked for inside the tap, which is the only time an iPhone will listen
   $('#gyro').addEventListener('click', async () => {
     if (gyro.isOn()) return gyro.stop();
     if (!await gyro.start()) $('#hint').textContent = 'Motion is blocked. Allow it in browser settings.';
   });
   await world.warm();
-  // Controllers announce themselves; until one does there is nothing to load
   const plug = () => import('./ui/gamepad.js').then(({ createGamepad }) => { pad = createGamepad({
     world,
     canvas: $('#scene'),
@@ -344,7 +326,6 @@ if (world) {
   else addEventListener('gamepadconnected', plug, { once: true });
 }
 
-// The page's paper: the same relief as the sheets on the board
 if (paperUrl) document.documentElement.style.setProperty('--grain', `url(${new URL(paperUrl, document.baseURI)})`);
 await loader.leave(() => {
   if (parse() !== 'home') return enter(true);
@@ -352,9 +333,8 @@ await loader.leave(() => {
 });
 sharp = world?.sharpen();
 roomReady();
-if (parse() !== 'home') enter(true); // the address changed while it was leaving
+if (parse() !== 'home') enter(true);
 if (DEBUG && world) {
-  // Live, the stored password has to be the real one
   const password = sessionStorage.getItem('dheeman_admin_pwd');
   const allowed = import.meta.env.DEV || (await fetch('/api/admin', { headers: { 'x-admin-password': password }, cache: 'no-store' }).catch(() => null))?.ok;
   if (allowed) {

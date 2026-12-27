@@ -6,10 +6,8 @@ import { loadData } from './assets.js';
 import { draw } from './draw.js';
 import { bakeEnv } from './env.js';
 
-// Development only. Opening /?bake draws every fixed surface and hands it to
-// the dev server, which saves it in src/baked (see vite.config.js).
-const FAITHFUL = ['lampThrow', 'flyShadow', 'lampGlow']; // smooth ramps, where compression shows
-const COARSE = ['cork', 'moulding', 'brick', 'doorFace']; // busy relief: nobody can see what is lost
+const FAITHFUL = ['lampThrow', 'flyShadow', 'lampGlow'];
+const COARSE = ['cork', 'moulding', 'brick', 'doorFace'];
 const picture = (url) => new Promise((done, fail) => {
   const img = new Image();
   img.onload = () => done(img);
@@ -22,9 +20,8 @@ async function save(name, canvas, quality) {
   if (!res.ok) throw new Error(`${name} not saved`);
   return blob.size;
 }
-// Relief needs fewer dots than colour
 const SMALL = { 'cork.1': 0.45, paperShade: 0.4, cityMap: 0.5 };
-const THRIFTY = { 'cork.0': 0.62, 'cork.1': 0.4, cityMap: 0.6 }; // the three big ones, for phones
+const THRIFTY = { 'cork.0': 0.62, 'cork.1': 0.4, cityMap: 0.6 };
 function shrink(c, k = c.width < 600 ? 1 : 0.6) {
   if (k === 1) return c;
   const s = document.createElement('canvas');
@@ -35,7 +32,6 @@ function shrink(c, k = c.width < 600 ? 1 : 0.6) {
   return s;
 }
 
-// Transparency is stored exactly, which is dear for fine noise: use fewer levels
 function level(c) {
   const x = c.getContext('2d');
   const im = x.getImageData(0, 0, c.width, c.height);
@@ -43,8 +39,6 @@ function level(c) {
   x.putImageData(im, 0, 0);
 }
 
-// Thumbnails of everything, packed into one file. Things close to the camera
-// when the form is up get more dots.
 const NEAR = { cityMap: 300, fileCover: 260, fileLabel: 220, fileIndex: 90, fileInside: 90, 'cork.0': 256, 'cork.1': 200, 'brick.0': 160, 'brick.1': 160, lampThrow: 128, paperHeight: 160 };
 async function pack(all) {
   const W = 1024;
@@ -65,7 +59,6 @@ async function pack(all) {
   const g = sheet.getContext('2d');
   g.imageSmoothingQuality = 'high';
   for (const o of cells) {
-    // Halved again and again: one big step would skip most of the picture
     let c = o.c;
     while (c.width > o.w * 2) {
       const half = Object.assign(document.createElement('canvas'), { width: Math.ceil(c.width / 2), height: Math.ceil(c.height / 2) });
@@ -102,7 +95,6 @@ export async function bakeOut() {
   }
   for (const [name, job] of Object.entries(sheetArt(await loadData()))) keep(thumbKey(name, job), await draw(name, job, picture));
   total.first = await pack(tiny);
-  // What metal and plastic reflect
   const env = bakeEnv(new THREE.WebGLRenderer(), new RoomEnvironment());
   for (const set of ['', 'lite/']) await save(`${set}env`, env.canvas, 1);
   document.title = `baked ${JSON.stringify(total)} ${env.note}`;

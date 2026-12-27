@@ -1,7 +1,7 @@
 import { TOUCH } from '../config.js';
 import { sfx } from './ambience.js';
 
-// Pointer handling on the canvas: hover, click, drag evidence, pan, zoom.
+// mouse and finger handling
 export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }) {
   const tip = document.querySelector('#tip');
   const pointers = new Map();
@@ -21,13 +21,12 @@ export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }
     if (item) {
       tip.querySelector('b').textContent = item.code;
       tip.lastElementChild.textContent = item.label;
-      const flip = e.clientX > innerWidth - 280;
+      const flip = e.clientX + 18 + tip.offsetWidth > innerWidth;
       tip.style.transform = `translate(${e.clientX + (flip ? -18 : 18)}px, ${e.clientY + 18}px) translateX(${flip ? '-100%' : '0'})`;
     }
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    // The controller's crosshair is not a real pointer and cannot be captured
     if (e.isTrusted) canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, e);
     if (pointers.size === 2) {
@@ -39,7 +38,6 @@ export function bindInput(canvas, world, { getView, onSelect, onEmpty, onMoved }
     start = e;
     dragging = false;
     const it = world.pick(e.clientX, e.clientY);
-    // A mouse can move evidence around; a finger always pans
     grabbed = it?.group && e.pointerType === 'mouse' && getView() === 'home' ? it : null;
   });
 

@@ -1,9 +1,7 @@
 import SHEET from './effects.json';
 
-// Everything you can hear: the room (night air, the lamp's hum, next door) and
-// what is handled in it. Silent, and not even downloaded, until somebody asks.
 const FADE = 900;
-const MASTER = 0.1; // everything, beds and effects alike
+const MASTER = 0.1;
 let beds = null;
 let effects = null;
 let on = false;
@@ -15,14 +13,12 @@ function level() {
   for (const [name, bed] of Object.entries(beds)) bed.fade(bed.volume(), on ? want[name] : 0, FADE);
 }
 
-// Takes of the same sound are numbered; the same one is never heard twice running
 const takes = {};
 for (const key of Object.keys(SHEET)) (takes[key.replace(/\d$/, '')] ||= []).push(key);
 const heard = {};
 const lately = {};
 
-// `gap`: shortest time between two of these, in ms. `spread`: how far the pitch
-// may wander, so nothing sounds like a recording
+// tiny noises
 export function sfx(name, { volume = 1, rate = 1, spread = 0.05, gap = 60, after = 0 } = {}) {
   if (!on || !effects || document.hidden) return;
   if (after) return setTimeout(sfx, after, name, { volume, rate, spread, gap });

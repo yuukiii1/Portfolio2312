@@ -7,12 +7,12 @@ import { makeClip, paperGeo } from './paper.js';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 import { paperRelief } from './surface.js';
-import { FILE, dur } from '../config.js';
+import { FILE, REDUCED, dur } from '../config.js';
 import { matte } from './material.js';
 
 const SHEET = { w: 2.68, h: 3.6 };
 
-// The case file: back board, tab, contents sheet, and a hinged cover.
+// the manila file in the middle
 export function buildFolder(stage) {
   const group = new THREE.Group();
   const face = (c, side = THREE.FrontSide, color = '#fff') => matte({
@@ -30,7 +30,6 @@ export function buildFolder(stage) {
 
   add(group, paperGeo(FILE.w, FILE.h, 0), manila(baked('fileBack')));
   add(group, paperGeo(0.98, 0.42, 0), manila(baked('fileTab')), -0.9, FILE.h / 2 + 0.06, -0.004);
-  // Loose pages peeking past the cover
   const page = face(baked('filePage'));
   add(group, new THREE.PlaneGeometry(2.76, 3.72), page, 0.07, -0.03, 0.018).rotation.z = -0.012;
   const sheet = add(group, new THREE.PlaneGeometry(SHEET.w, SHEET.h), face(baked('fileIndex')), 0, 0, 0.03);
@@ -66,7 +65,6 @@ export function buildFolder(stage) {
   photo.add(clip);
   cover.add(photo);
 
-  // Bound down the spine, so the open file reads as one thing and not two sheets
   const spine = -FILE.w / 2;
   add(group, new THREE.BoxGeometry(0.16, FILE.h * 0.98, 0.012), matte({ color: '#3a2a20', roughness: 0.9 }), spine, 0, 0.07);
   const wire = matte({ color: '#8c8c86', roughness: 0.4 });
@@ -88,6 +86,15 @@ export function buildFolder(stage) {
     marker.visible = i >= 0;
     if (i >= 0) marker.position.y = SHEET.h * (0.5 - T.INDEX_TOP - (i + 0.5) * T.INDEX_ROW);
   }
+  // hey look, click me
+  function shake() {
+    gsap.delayedCall(10, shake);
+    if (open || motion?.isActive()) return;
+    stage.touch(0.6);
+    gsap.to(group.rotation, { keyframes: [0.06, -0.055, 0.04, -0.03, 0.015, 0].map((k) => ({ z: FILE.rot + k, duration: 0.08 })) });
+  }
+  if (!REDUCED) gsap.delayedCall(10, shake);
+
   return {
     group, pickables: [cover, sheet], markRow,
     isOpen: () => open,
@@ -97,15 +104,12 @@ export function buildFolder(stage) {
       return open && i >= 0 && i < T.INDEX_ROWS.length ? i : -1;
     },
     hover(on) {
-      // Never while it is opening or closing: this would take over halfway
       if (open || motion?.isActive()) return;
       stage.touch(0.5);
       gsap.to(group.position, { z: FILE.z + (on ? 0.12 : 0), duration: dur(0.45), ease: 'power2.out', overwrite: true });
       gsap.to(group.rotation, { x: on ? -0.045 : 0, duration: dur(0.45), ease: 'power2.out' });
       gsap.to(label.material, { emissiveIntensity: on ? 0.3 : 0, duration: dur(0.35) });
     },
-    // `spread`: room for both pages. Without it the file stays where it hangs
-    // and the cover swings out of view
     set(next, spread) {
       const x = next && spread ? (FILE.w / 2) * FILE.scale : FILE.x;
       if (next === open) {

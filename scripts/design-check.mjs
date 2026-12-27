@@ -1,4 +1,3 @@
-// Enforces the checkable rules in DESIGN.md. Usage: npm run design
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -9,7 +8,7 @@ const files = ['index.html', ...walk('src')].filter((f) => /\.(html|css|js)$/.te
 
 const css = [
   [/border-radius/, 'rounded corners'],
-  [/gradient\(/, 'gradient'],
+  [/^(?!.*\/\* scrim \*\/).*gradient\(/, 'gradient'],
   [/backdrop-filter|filter:\s*blur/, 'frosted glass or blur'],
   [/letter-spacing/, 'letter-spacing'],
   [/background-clip:\s*text/, 'gradient text'],
@@ -36,7 +35,6 @@ for (const file of files) {
       const family = line.match(/font-family:\s*'([^']+)'/)?.[1];
       if (family && !HOUSE.includes(family)) flag(`typeface not in public/fonts: ${family}`);
     }
-    // assets.js is where missing characters get spelled out
     if (!file.endsWith('assets.js') && missing.test(line)) flag('character the house fonts lack');
   });
 }

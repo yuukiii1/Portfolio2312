@@ -28,11 +28,8 @@ def save(name, x, rate, peak):
     sf.write(os.path.join(OUT, name), x, rate, subtype='PCM_16', compression_level=1.0)
 
 os.makedirs(OUT, exist_ok=True)
-# Night air in a brick room
 save('room.flac', air(11025, 10, 35, 1400, 1.15), 11025, .6)
-# Mains hum of an old bulb
 save('lamp.flac', tone(11025, 2, [(100, 1), (200, .45), (300, .22), (500, .12), (1200, .03)]) + air(11025, 2, 900, 3000, .4) * .05, 11025, .5)
-# Tiled room: extractor, a slow drip with echoes, the chain taking weight
 R = 16000
 x = air(R, 12, 40, 700, 1.3) * .5 + tone(R, 12, [(50, .12), (150, .05)])
 for at in (1.1, 4.6, 8.3, 10.4):

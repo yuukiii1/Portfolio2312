@@ -5,8 +5,6 @@ import { dur } from '../config.js';
 const STEP = 1 / 120;
 const LOCAL_Y = (it) => it.h / 2 - 0.1;
 
-// Paper hanging from one pin. The pin goes where the hand takes it; the sheet
-// swings behind and settles back at the angle it was pinned.
 export async function createPaper(items, stage, onMove) {
   await RAPIER.init();
   const world = new RAPIER.World({ x: 0, y: 0 });
@@ -20,10 +18,8 @@ export async function createPaper(items, stage, onMove) {
     const y = p.y + Math.sin(r.z) * lx + Math.cos(r.z) * ly;
     const pin = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y));
     const body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(p.x, p.y).setRotation(r.z).setAngularDamping(0.5));
-    // Sheets pass over each other, so nothing collides
     world.createCollider(RAPIER.ColliderDesc.cuboid(it.w / 2, it.h / 2).setCollisionGroups(0), body);
     const joint = world.createImpulseJoint(RAPIER.JointData.revolute({ x: 0, y: 0 }, { x: lx, y: ly }), pin, body, true);
-    // Stands in for gravity: pulls back to the angle it hangs at
     joint.configureMotorPosition(r.z, 75, 5);
     sheets.set(it, { it, body, pin, lx, ly, rest: r.z, at: { x, y }, from: { x, y } });
   }
@@ -49,7 +45,6 @@ export async function createPaper(items, stage, onMove) {
       Object.assign(s.at, { x, y });
       wake(s);
     },
-    // A brush of the hand
     nudge(it, spin) {
       const s = sheets.get(it);
       if (!s || moving.has(s)) return;

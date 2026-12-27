@@ -2,9 +2,6 @@ import * as THREE from 'three';
 import { toTexture } from '../core/assets.js';
 import { baked } from '../core/bake.js';
 
-// Flies that won't leave the bulb alone. Close to a filament even a fly throws a
-// big soft shadow, so each has one on the board, and one on the lens when it
-// crosses between the bulb and us.
 export function makeFlies(count, scene, at) {
   const group = new THREE.Group();
   group.position.copy(at);
@@ -54,7 +51,6 @@ export function makeFlies(count, scene, at) {
 
         const near = p.length();
         dir.copy(p).divideScalar(near);
-        // Shadow on the board: carry the line from filament through fly to the cork
         const reachBoard = dir.z < -0.12 && dir.y < -0.12 ? (0.35 - at.z) / dir.z : 0;
         f.shade.visible = reachBoard > 0;
         if (reachBoard) {
@@ -65,7 +61,6 @@ export function makeFlies(count, scene, at) {
           const inside = Math.abs(f.shade.position.x) < 8.4 && f.shade.position.y > -4.9;
           f.shade.material.opacity = inside ? 0.55 * Math.min(1, on) * THREE.MathUtils.smoothstep(-dir.z, 0.12, 0.4) : 0;
         }
-        // Shadow on the lens: how squarely it sits between the bulb and us
         const off = dir.angleTo(toEye);
         const amount = 1 - THREE.MathUtils.smoothstep(off, 0.05, 0.42);
         if (amount > lens.amount) {

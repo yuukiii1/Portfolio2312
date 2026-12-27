@@ -18,7 +18,6 @@
   const saveBadge = document.getElementById('save-badge');
   const countProjects = document.getElementById('count-projects');
 
-  /* ==================== LOAD / SAVE ==================== */
   function persist(markDirty = true) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     if (markDirty) {
@@ -46,7 +45,6 @@
     populateSettings();
   }
 
-  /* ==================== TABS ==================== */
   document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.tab;
@@ -59,7 +57,6 @@
     });
   });
 
-  /* ==================== PROJECTS CRUD ==================== */
   const projectsList = document.getElementById('projects-list');
   const projectEditor = document.getElementById('project-editor');
   const projectForm = document.getElementById('project-form');
@@ -270,7 +267,6 @@
     closeProjectEditor();
   });
 
-  /* ==================== SETTINGS ==================== */
   const settingsForm = document.getElementById('settings-form');
   const settingsFeedback = document.getElementById('settings-feedback');
 
@@ -296,7 +292,6 @@
     }
   });
 
-  /* ==================== EXPORT / IMPORT / RESET ==================== */
   function exportDataJson() {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -333,7 +328,6 @@
     reader.readAsText(file);
   });
 
-  /* ==================== HELPERS ==================== */
   function escapeHtml(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -346,7 +340,6 @@
     return escapeHtml(str).replace(/'/g, '&#39;');
   }
 
-  /* ==================== AUTH GATE & CLOUD SYNC ==================== */
   const authGate = document.getElementById('auth-gate');
   const adminApp = document.getElementById('admin-app');
   const authGateForm = document.getElementById('auth-gate-form');
@@ -361,7 +354,6 @@
     cloudPassword = pwd;
     cloudConnected = true;
     sessionStorage.setItem(SESSION_PWD_KEY, pwd);
-    // Edits not yet published outlive a reload; Sync and Reset discard them
     const draft = localStorage.getItem(DIRTY_KEY) && localStorage.getItem(STORAGE_KEY);
     if (draft) {
       state = JSON.parse(draft);
@@ -435,7 +427,6 @@
         const reason = err.details ? `${err.error}: ${err.details}` : err.error;
         throw new Error(reason || `HTTP ${res.status}`);
       }
-      // Anything typed while it was being sent is still unpublished
       if (JSON.stringify(state) !== sent) return setBadge('LOCAL DRAFT', true);
       localStorage.removeItem(DIRTY_KEY);
       setBadge('LIVE SYNCED', false);
@@ -495,7 +486,6 @@
   publishLiveBtn?.addEventListener('click', publishToCloud);
   lockBtn?.addEventListener('click', lockAdmin);
 
-  // Stay locked by default; only auto-unlock if current tab session passes server check
   if (cloudPassword && window.location.protocol !== 'file:') {
     fetchCloudAdminData(cloudPassword)
       .then((data) => unlockAdmin(cloudPassword, data))
