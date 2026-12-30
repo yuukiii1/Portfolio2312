@@ -1,9 +1,7 @@
 import * as THREE from 'three';
-import { fuse } from './fuse.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { addGlow } from './glow.js';
 import { toTexture } from '../core/assets.js';
-import { baked } from '../core/bake.js';
 import { matte, shiny } from './material.js';
 
 function puffGeo(w, h, puff) {
@@ -19,9 +17,21 @@ function puffGeo(w, h, puff) {
   return g;
 }
 
-export function makeFilmShade(w, h, back) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({
-    map: toTexture(back), color: '#000', transparent: true, depthWrite: false
+// the bag's shadow on the board: one soft-edged sheet the size of the whole bag, clear parts too
+export function makeFilmShade(w, h) {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = Math.round((256 * h) / w);
+  const soft = 20;
+  const x = c.getContext('2d');
+  // drawn off the canvas so that only its blurred shadow lands on it
+  x.shadowBlur = soft;
+  x.shadowColor = '#000';
+  x.shadowOffsetX = c.width;
+  x.fillRect(soft - c.width, soft, c.width - soft * 2, c.height - soft * 2);
+  const size = [(w * c.width) / (c.width - soft * 2), (h * c.height) / (c.height - soft * 2)];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(...size), new THREE.MeshBasicMaterial({
+    map: toTexture(c), color: '#000', opacity: 0.75, transparent: true, depthWrite: false
   }));
   m.renderOrder = -1;
   return m;
@@ -65,7 +75,8 @@ export function clearFilm(material) {
   return material;
 }
 
-const red = matte({ color: '#8c2925', roughness: 0.35 });
+// see-through list only so it is drawn after the film, never under it
+const red = matte({ color: '#8c2925', roughness: 0.35, transparent: true });
 export function makeSlider() {
   const g = new THREE.Group();
   const grip = new THREE.Mesh(new RoundedBoxGeometry(0.17, 0.13, 0.08, 3, 0.02), red);
@@ -75,55 +86,9 @@ export function makeSlider() {
     rib.position.set(x, 0, 0.043);
     g.add(rib);
   }
-  g.traverse((o) => { o.castShadow = true; });
-  return g;
-}
-
-export function makePenDrive() {
-  const g = new THREE.Group();
-  const add = (geo, mat, x = 0, y = 0, z = 0) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    m.castShadow = m.receiveShadow = true;
-    g.add(m);
-    return m;
-  };
-  const scuffs = toTexture(baked('moulding'), false);
-  const shell = matte({ color: '#2f2f34', roughness: 0.55, bumpMap: scuffs, bumpScale: 0.8, roughnessMap: scuffs });
-  const [steel, hairline] = baked('brushed').map((c, i) => toTexture(c, i === 0));
-  const metal = shiny({
-    map: steel, bumpMap: hairline, bumpScale: 0.9, roughnessMap: hairline, roughness: 0.62, metalness: 0.92, anisotropy: 0.7, anisotropyRotation: Math.PI / 2
+  g.traverse((o) => {
+    o.castShadow = true;
+    o.renderOrder = 3;
   });
-  const wire = shiny({ color: '#77746c', roughness: 0.55, metalness: 0.8 });
-  const dark = matte({ color: '#08080a', roughness: 0.6 });
-  const gold = shiny({ color: '#c79a45', metalness: 0.8, roughness: 0.3 });
-
-  for (const z of [0.041, -0.041]) add(new RoundedBoxGeometry(0.5, 0.92, 0.078, 6, 0.035), shell, 0, 0, z);
-  add(new RoundedBoxGeometry(0.485, 0.905, 0.06, 4, 0.02), dark);
-  add(new RoundedBoxGeometry(0.4, 0.07, 0.13, 4, 0.02), dark, 0, 0.47, 0);
-  for (let i = 0; i < 5; i++) for (const x of [-0.247, 0.247]) add(new RoundedBoxGeometry(0.016, 0.028, 0.12, 2, 0.006), dark, x, -0.05 - i * 0.055, 0);
-
-  const len = 0.38;
-  const cy = 0.5 + len / 2;
-  add(new THREE.BoxGeometry(0.34, len, 0.012), metal, 0, cy, 0.056);
-  add(new THREE.BoxGeometry(0.34, len, 0.012), metal, 0, cy, -0.056);
-  for (const x of [-0.164, 0.164]) add(new THREE.BoxGeometry(0.012, len, 0.1), metal, x, cy, 0);
-  add(new THREE.BoxGeometry(0.29, len - 0.03, 0.04), dark, 0, cy - 0.015, 0.022);
-  for (const x of [-0.1, -0.034, 0.034, 0.1]) add(new THREE.BoxGeometry(0.034, 0.2, 0.004), gold, x, cy + 0.05, -0.0);
-  for (const z of [0.063, -0.063]) for (const x of [-0.075, 0.075]) add(new THREE.BoxGeometry(0.066, 0.066, 0.002), dark, x, cy + 0.04, z);
-
-  const label = (canvas, z, ry) => {
-    const m = add(new THREE.PlaneGeometry(0.4, 0.5), matte({ map: toTexture(canvas), color: '#8f8a80', roughness: 0.75, alphaTest: 0.5, alphaToCoverage: true }), 0, 0.09, z);
-    m.rotation.y = ry;
-  };
-  label(baked('driveFront'), 0.082, 0);
-  label(baked('driveBack'), -0.082, Math.PI);
-
-  add(new THREE.TorusGeometry(0.06, 0.022, 12, 32), shell, 0, -0.48, 0);
-  const ring = add(new THREE.TorusGeometry(0.13, 0.014, 12, 48), wire, 0, -0.62, 0);
-  ring.rotation.y = 1.1;
-  const inner = add(new THREE.TorusGeometry(0.13, 0.014, 12, 48), wire, 0.012, -0.625, 0.012);
-  inner.rotation.y = 1.16;
-  fuse(g);
   return g;
 }

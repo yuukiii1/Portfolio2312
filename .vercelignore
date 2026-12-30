@@ -1,16 +1,4 @@
-# The first version of the site and working notes. Nothing here is served.
-/_original
-/assets
-/fonts
-/admin.css
-/admin.html
-/admin.js
-/data.json
-/script.js
-/script.min.js
-/styles.css
-/styles.min.css
-/Dheeman_Resume+COV_2026.pdf
+# Working notes and scripts. Nothing here is served.
 /scripts
 /dist
 *.md

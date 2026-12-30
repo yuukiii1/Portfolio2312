@@ -6,6 +6,11 @@ import { join } from 'node:path';
 import { BLOB_PATH, readBlobData } from './_blob.js';
 import { validLayout } from './_layout.js';
 
+// shortcut: wrong guesses are counted per server instance; add a Vercel Firewall rate limit rule if guessing is seen
+const fails = new Map();
+const TRIES = 5;
+const WAIT = 15 * 60 * 1000;
+
 function checkPassword(req) {
   const configured = process.env.ADMIN_PASSWORD;
   if (!configured) {
@@ -16,12 +21,19 @@ function checkPassword(req) {
     };
   }
 
+  const who = String(req.headers['x-forwarded-for'] || 'local').split(',')[0];
+  const past = fails.get(who);
+  if (past && Date.now() > past.until) fails.delete(who);
+  if (fails.get(who)?.n >= TRIES) return { ok: false, status: 429, error: 'Too many wrong passwords. Try again in 15 minutes.' };
+
   const supplied = String(req.headers['x-admin-password'] || '');
   const a = Buffer.from(configured);
   const b = Buffer.from(supplied);
   if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    fails.set(who, { n: (fails.get(who)?.n || 0) + 1, until: Date.now() + WAIT });
     return { ok: false, status: 401, error: 'Invalid admin password.' };
   }
+  fails.delete(who);
   return { ok: true };
 }
 

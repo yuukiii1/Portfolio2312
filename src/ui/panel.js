@@ -7,7 +7,7 @@ import { initScratch } from './scratch.js';
 const $ = (s, el = document) => el.querySelector(s);
 
 // the side sheet thingy
-export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
+export function createPanel({ settings, projects }, { go, onDrift, onPoint, onShowcase }) {
   const panel = $('#panel');
   const scroller = $('#panel-scroll');
   const covers = [];
@@ -25,8 +25,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     const open = settings.commissionOpen !== false;
     el.textContent = `Commissions: [${open ? 'X' : ' '}] open [${open ? ' ' : 'X'}] closed`;
   }
-  const resume = $('#resume');
-  if (settings.resumeUrl) resume.href = settings.resumeUrl;
+  if (settings.resumeUrl) for (const a of document.querySelectorAll('#resume, [data-resume]')) a.href = settings.resumeUrl;
 
   const bio = $('#bio');
   bio.replaceChildren(...String(settings.bio || '').split(/(experimental techniques|unique color palettes)/i).map((part, i) => {
@@ -106,7 +105,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   if (!REDUCED) {
     scroller.addEventListener('scroll', () => {
       const room = scroller.scrollHeight - scroller.clientHeight;
-      if (current !== null && room > 0) onDrift(scroller.scrollTop / room);
+      if (current !== null && current !== 'store' && room > 0) onDrift(scroller.scrollTop / room);
     }, { passive: true });
   }
   if (glide) gsap.ticker.add((t) => current !== null && glide.raf(t * 1000));
@@ -124,7 +123,71 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
   });
   if (location.search.includes('purchased=1')) $('#purchased').hidden = false;
 
+  // Store rows: what is under a row drops into place, and its button answers the hand.
+  if (!REDUCED) for (const row of document.querySelectorAll('.product')) {
+    row.addEventListener('toggle', () => row.open && gsap.fromTo([...row.children].slice(1),
+      { opacity: 0, y: -16 }, { opacity: 1, y: 0, duration: dur(0.4), stagger: 0.08, ease: 'power3.out', overwrite: 'auto', clearProps: 'opacity,transform' }));
+    // <details> hides at once, so hold it open until the closing run ends. A second click turns back.
+    const summary = row.querySelector('summary');
+    let closing;
+    const settle = () => { gsap.set(row, { clearProps: 'height,overflow' }); closing = null; };
+    summary.addEventListener('click', (e) => {
+      if (!row.open) return;
+      e.preventDefault();
+      const under = [...row.children].slice(1);
+      if (closing) {
+        closing.kill();
+        settle();
+        gsap.to(under, { opacity: 1, y: 0, duration: dur(0.2), overwrite: 'auto', clearProps: 'opacity,transform' });
+        return;
+      }
+      gsap.set(row, { overflow: 'hidden' });
+      closing = gsap.timeline({ onComplete: () => { row.open = false; gsap.set(under, { clearProps: 'opacity,transform' }); settle(); } })
+        .to(under, { opacity: 0, y: -16, duration: dur(0.22), stagger: { each: 0.05, from: 'end' }, ease: 'power2.in', overwrite: 'auto' })
+        .to(row, { height: summary.offsetHeight + parseFloat(getComputedStyle(summary).marginTop), duration: dur(0.3), ease: 'power2.inOut' }, dur(0.15));
+    });
+    const button = row.querySelector('a.btn');
+    const size = (scale) => () => gsap.to(button, { scale, duration: dur(0.18), ease: 'power2.out', overwrite: 'auto' });
+    for (const [type, scale] of [['pointerenter', 1.03], ['focus', 1.03], ['pointerdown', 0.97], ['pointerup', 1.03], ['pointerleave', 1], ['blur', 1]]) {
+      button.addEventListener(type, size(scale));
+    }
+  }
+
   const atSide = () => panel.offsetTop < innerHeight * 0.3 && panel.offsetLeft > innerWidth * 0.2;
+
+  // Large plugin screens for the open store row, centred in the free space. They come out from behind the sheet.
+  const showcase = $('#showcase');
+  const rows = [...document.querySelectorAll('.product')];
+  let staged = null;
+  const openRow = () => rows.find((r) => r.open)?.dataset.shots ?? null;
+  const prints = () => showcase.querySelectorAll(`[data-for="${staged}"] a`);
+  const away = () => innerWidth - showcase.offsetLeft;
+  function place() {
+    const zoom = panel.currentCSSZoom || 1;
+    const side = atSide();
+    const edge = side ? panel.offsetLeft * zoom : innerWidth;
+    Object.assign(showcase.style, {
+      right: `${innerWidth - edge}px`,
+      width: `${Math.round(edge)}px`,
+      top: side ? '0px' : '56px',
+      bottom: side ? '0px' : `${innerHeight - panel.offsetTop * zoom}px`
+    });
+  }
+  function stage(name) {
+    if (name === staged) return;
+    onShowcase(Boolean(name)); // the screens take the place of the keys
+    if (!name) {
+      gsap.to(prints(), { x: away(), duration: dur(0.4), ease: 'power2.in', overwrite: true, onComplete: () => { showcase.hidden = true; } });
+      staged = null;
+      return;
+    }
+    staged = name;
+    for (const set of showcase.children) set.hidden = set.dataset.for !== name;
+    showcase.hidden = false;
+    place();
+    gsap.fromTo(prints(), { x: away() }, { x: 0, duration: dur(0.8), stagger: 0.12, ease: 'power3.out', overwrite: true });
+  }
+  for (const row of rows) row.addEventListener('toggle', () => stage(row.open ? row.dataset.shots : openRow()));
 
   return {
     inset() {
@@ -143,6 +206,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
       const doc = $(`.doc[data-doc="${name}"]`);
       panel.hidden = false;
       panel.dataset.doc = name;
+      stage(name === 'store' ? openRow() : null);
       panel.setAttribute('aria-labelledby', $('h2', doc).id);
       covers.forEach((fn) => fn());
       if (!wasOpen) {
@@ -155,6 +219,7 @@ export function createPanel({ settings, projects }, { go, onDrift, onPoint }) {
     hide() {
       if (current === null) return;
       current = null;
+      stage(null);
       sfx('sheetOut', { volume: 0.7 });
       const wide = atSide();
       gsap.to(panel, { [wide ? 'xPercent' : 'yPercent']: 112, duration: dur(0.6), ease: 'power3.in', overwrite: true, onComplete: () => { panel.hidden = true; } });

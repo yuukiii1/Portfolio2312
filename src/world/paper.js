@@ -7,6 +7,7 @@ import { toTexture } from '../core/assets.js';
 import { paperRelief, printMaterial } from './surface.js';
 import { matte, shiny } from './material.js';
 import { layout } from '../core/layout.js';
+import { inside } from '../core/bounds.js';
 
 export function paperGeo(w, h, curl) {
   const g = new THREE.PlaneGeometry(w, h, 14, 14);
@@ -67,6 +68,7 @@ export function createHanger(scene) {
     const base = { x, y, rot, scale: 1 };
     ({ x, y, rot } = { x, y, rot, ...layout[key] });
     const size = layout[key]?.scale ?? 1;
+    [x, y] = inside(x, y, w * size, h * size, rot);
     const group = new THREE.Group();
     const surface = sheetMaterial(source, { relief: !plain && [w, h], mono, ...material });
     const mesh = new THREE.Mesh(paperGeo(w, h, curl), surface);

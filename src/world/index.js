@@ -18,7 +18,8 @@ import { createInspector, heldLights } from './inspect.js';
 import { clearFilm } from './plastic.js';
 import { makeEnv } from '../core/env.js';
 import { sfx } from '../ui/ambience.js';
-import { ABOUT_ZONE, BOARD, FILE, HOME_LAMP, LITE, REDUCED, TOUCH, dur } from '../config.js';
+import { inside } from '../core/bounds.js';
+import { ABOUT_ZONE, FILE, HOME_LAMP, LITE, REDUCED, TOUCH, dur } from '../config.js';
 import { matte, samples } from './material.js';
 
 export function openStage(canvas) {
@@ -68,7 +69,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   await breathe();
   const strings = buildStrings(scene, evidence, stage);
   const folder = buildFolder(stage);
-  const pickables = [...wall.pickables, ...hanger.pickables, ...folder.pickables];
+  const pickables = [...wall.pickables, ...hanger.pickables, ...folder.pickables, ...evidence.tags];
 
   const inspector = createInspector(stage, rig, light, evidence.kits, held);
 
@@ -90,6 +91,13 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
   stage.onTick(inspector.tick);
   stage.onTick((t) => nextRoom.tick(t, rig.look.turn > 0.02));
   stage.onTick(evidence.breeze);
+  stage.onTick(evidence.jingle);
+  // every 20 seconds the case file or the keys, picked at random, shakes for attention
+  const fidget = () => {
+    (Math.random() < 0.5 ? folder.shake : evidence.keys.shake)();
+    gsap.delayedCall(20, fidget);
+  };
+  if (!REDUCED) gsap.delayedCall(20, fidget);
   stage.onTick(strings.tick);
   stage.onTick(wall.tick);
   stage.onTick((t) => light.tick(t, rig.camera.position));
@@ -166,7 +174,8 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       const f = rig.frame(0, FILE.y, FILE.w * FILE.scale * (rig.isWide() ? 2 : 1), FILE.h * FILE.scale, inset, rig.isWide() ? 1.16 : 1.12);
       rig.to({ ...f, z: f.z + 1.3 }, d);
     } else if (id === 'work') {
-      rig.to(rig.frame(0, 0.5, 13.2, 9.4, inset, 1), d);
+      rest = rig.frame(0, 0.5, 13.2, 9.4, inset, 1);
+      rig.to(rest, d);
     } else {
       const it = itemFor(id);
       const { x, y } = it.group.position;
@@ -197,13 +206,13 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     const open = TOUCH && current.startsWith('work/');
     const board = current === 'work';
     if (!open && !board) return;
-    const it = open ? itemFor(current) : (!TOUCH && evidence.cases.find((c) => c === hovered || c.id === pointed)) || null;
+    const it = open ? itemFor(current) : (!TOUCH && (evidence.cases.find((c) => c.id === pointed) || evidence.cases.find((c) => c === hovered))) || null;
     if (it === spotted) return;
-    if (!spotted) rest = { x: rig.pos.x, y: rig.pos.y, z: rig.pos.z };
     if (board && !REDUCED) {
-      const { x, y } = it?.group.position || rest;
-      const k = it ? 0.92 : 1;
-      rig.to({ x: x + (rest.x - x) * k, y: y + (rest.y - y) * k, z: rest.z * k }, 0.5);
+      // rest is offset from (0, 0.5) by the panel; keep that offset so the print lands beside it
+      const k = 0.75;
+      const at = it?.group.position;
+      rig.to(at ? { x: at.x + rest.x * k, y: at.y + (rest.y - 0.5) * k, z: rest.z * k } : rest, 0.5);
     }
     spotted = it;
     light.shine(it, open ? 0.65 : undefined);
@@ -238,7 +247,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       ndc.set((px / view.w) * 2 - 1, 1 - (py / view.h) * 2);
       ray.setFromCamera(ndc, rig.camera);
       const held = ray.intersectObject(kit.contents, true)[0];
-      if (held) return held.object.userData.item;
+      if (held) return held.object.userData.inHand ?? held.object.userData.item;
     }
     const hit = cast(px, py, pickables);
     if (!hit) return null;
@@ -261,6 +270,7 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
     if (item) {
       sfx('rustle', { volume: 0.4, spread: 0.12, gap: 140 });
       lift(item, true);
+      item.kick?.(1.2);
       if (item.group) paper?.nudge(item, item.group.position.x < 0 ? 0.32 : -0.32);
     }
     recolour();
@@ -356,19 +366,19 @@ export async function createWorld({ rig, stage }, data, { board, sheets }, onPro
       const { origin: o, direction: v } = ray.ray;
       const k = (0.13 - o.z) / v.z;
       strings.brush(o.x + v.x * k, o.y + v.y * k);
+      evidence.keys.brush(o.x + v.x * k, o.y + v.y * k);
     },
     inspector, nextRoom, rig, light, tour, parts: hanger.items,
-    relight: (d) => light.to(lampFor(current), d), strings, folder, stage, focus, point, pick, hover, stamp,
+    relight: (d) => light.to(lampFor(current), d), strings, folder, stage, focus, showKeys: (on) => { evidence.keys.contents.visible = on; }, point, pick, hover, stamp,
     raise: (it) => { it.home.z = raised += 0.002; },
     drag(it, dx, dy) {
       const g = it.group.position;
       const k = rig.unitsPerPx();
       if (paper?.has(it)) {
         const at = paper.pinOf(it);
-        return paper.carry(it, THREE.MathUtils.clamp(at.x + dx * k, 0.4 - BOARD.w / 2, BOARD.w / 2 - 0.4), THREE.MathUtils.clamp(at.y - dy * k, 1 - BOARD.h / 2, BOARD.h / 2 - 0.2));
+        return paper.carry(it, at.x + dx * k, at.y - dy * k);
       }
-      g.x = THREE.MathUtils.clamp(g.x + dx * k, 0.4 - BOARD.w / 2, BOARD.w / 2 - 0.4);
-      g.y = THREE.MathUtils.clamp(g.y - dy * k, 0.4 - BOARD.h / 2, BOARD.h / 2 - 0.4);
+      [g.x, g.y] = inside(g.x + dx * k, g.y - dy * k, it.w, it.h, it.group.rotation.z);
       stage.touch();
       strings.relay(it);
     },

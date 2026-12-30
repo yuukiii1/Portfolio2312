@@ -1157,19 +1157,51 @@ export function moulding() {
   return c;
 }
 
-export function driveLabel(logo, text) {
-  const [c, x] = make(480, 600);
-  stock(x, 480, 600, PAL.bright, { grain: 0.05, stain: 0.1 });
-  if (logo) {
-    const k = Math.min(400 / logo.width, 400 / logo.height);
-    x.drawImage(logo, 240 - (logo.width * k) / 2, 236 - (logo.height * k) / 2, logo.width * k, logo.height * k);
+// one face of a key tag: old brass, drawn lying down with the hole at the left (hung upright), the name pressed into the metal
+export function keyTag(name) {
+  const W = 1024;
+  const H = 480;
+  const [c, x] = make(W, H);
+  x.beginPath();
+  x.roundRect(0, 0, W, H, 60);
+  x.clip();
+  reseed(name.length * 97);
+  stock(x, W, H, '#b08d46', { grain: 0.2, stain: 0.42 });
+  for (let i = 0; i < 90; i++) {
+    x.strokeStyle = rnd() > 0.5 ? 'rgba(255,232,170,.3)' : 'rgba(60,40,10,.26)';
+    x.lineWidth = rnd(1, 2.5);
+    x.beginPath();
+    const [px, py] = [rnd(W), rnd(H)];
+    x.moveTo(px, py);
+    x.lineTo(px + rnd(-110, 110), py + rnd(-30, 30));
+    x.stroke();
   }
-  x.fillStyle = PAL.ink;
+
+  // debossed: a lit lower lip, a shadowed upper wall, then the sunk floor
+  const press = (paint) => {
+    for (const [color, dy] of [['rgba(255,236,180,.85)', 7], ['#1c1305', -5], ['#4a3512', 0]]) {
+      x.fillStyle = x.strokeStyle = color;
+      paint(dy);
+    }
+  };
+  x.lineWidth = 8;
+  press((dy) => {
+    x.beginPath();
+    x.roundRect(34, 34 + dy, W - 68, H - 68, 36);
+    x.stroke();
+  });
   x.textAlign = 'center';
-  x.textBaseline = 'middle';
-  fit(x, text, 390, logo ? 60 : 110, DOUBLE);
-  x.fillText(text, 240, logo ? 505 : 300);
-  return rip(c, 9, 6);
+  x.font = `250px ${DOUBLE}`;
+  // centred on the ink of the letters, not the font's middle line
+  const ink = x.measureText(name);
+  const base = H / 2 + (ink.actualBoundingBoxAscent - ink.actualBoundingBoxDescent) / 2;
+  press((dy) => x.fillText(name, 575, base + dy, 760));
+
+  x.fillStyle = '#140d03';
+  x.beginPath();
+  x.arc(105, H / 2, 36, 0, Math.PI * 2);
+  x.fill();
+  return c;
 }
 
 export function plasticBack(w, h) {

@@ -91,20 +91,21 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
 - While something is held, everything behind it goes about 70% dark. No captions.
 - Bags are inspected, not just opened: the seal unzips, the contents come out to
   the camera, the room dims, and they can be turned by hand. Leaving puts them back.
-- Besides the breathing, three things move on their own. The closed case file shakes every ten
-  seconds, the receipt sways in a slow draught, and the lamp. The bulb stutters every few
+- Besides the breathing, four things move on their own. The closed case file and the keychain take turns to shake, picked
+  at random every 20 seconds, the receipt sways in a slow draught, and the lamp. The bulb stutters every few
   seconds: two quick dips, then at least a second of calm. Never three flashes in any second
   (fast flashing can trigger seizures). Two flies
   circle it. Their shadows cross the board, and the lens when one passes in front. All of it stops under reduced motion.
-- After 45 seconds without input on the board or the file, the camera turns left to
+- After 60 seconds without input on the board or the file, the camera turns left to
   a half-open door. In the dark room behind it hangs a clean old skeleton, the
   anatomy-room kind (`skeleton.js`): feet up, tied at the ankles, no noose, no wounds.
   Old blood is on the tiles, never on the bones. Looks cycle: far off, then close, then the rope gives and it drops
   in a heap, eyes following (`collapse.js`): bones only, nothing breaks off. Any input turns the camera back,
-  faster than it left. `src/motion/idle.js` is the only idle timer. It never runs over
+  faster than it left. The screen text and buttons fade out with the turn and fade back on return. `src/motion/idle.js` is the only idle timer. It never runs over
   an open document, menu or animation, or under reduced motion.
 - Whatever appears fades in, briefly (`src/ui/transitions.js`). Opacity only, from script;
-  no CSS `transition` or `animation`. ✓ Nothing waits on a fade, and reduced motion cuts.
+  no CSS `transition` or `animation`. ✓ Nothing waits on a fade, and reduced motion cuts. One exception:
+  in the store, what is under a product row drops into place and lifts away on close, and its button grows under the hand (`src/ui/panel.js`).
 - Honour reduced motion: cut, don't animate.
 
 ## Words
@@ -116,6 +117,8 @@ Each document has its own carbon-copy stock, the way multi-part police forms did
   visitor slip every time, `src/ui/tutorial.js`) and `Skip tutorial`. The splash shows on every visit
   to the front page; links to a section skip it.
 - The map is Jaipur, from OpenStreetMap. Its credit stays on the map and in the index.
+- Contact rows carry a small line mark for each channel, drawn by us in ink, never from an icon library.
+- Opening a store row lays two large screens of that plugin beside the sheet.  Only the plugin's own panel, straight, centred in the space left of the sheet; they slide in from the right and the keys are hidden meanwhile. Their edges are torn like every sheet; they alone have a soft drop shadow.
 - Sticky notes are taped flat to the board and cast no shadow.
 - The room is empty but for the board, the lamp, its switch and the door
 - Motion blur follows the camera, exposes for 1/100s, and is off in reduced motion.

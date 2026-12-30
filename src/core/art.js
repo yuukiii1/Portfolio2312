@@ -4,7 +4,7 @@ const pic = (img) => ({ img });
 const portrait = (n) => pic(`assets/about/about-0${n}.webp`);
 const PLUGIN = pic('assets/lapseit-icon.png');
 // list of the pre baked pictures
-export const BAGS = { photos: [2.95, 2.6], store: [1.46, 2.06] };
+export const BAGS = { photos: [2.95, 2.6] };
 
 export const BOARD_ART = {
   cork: ['cork'], brick: ['brick'], planks: ['planks'], wood: ['wood'], paperHeight: ['paperHeight'],
@@ -13,10 +13,9 @@ export const BOARD_ART = {
   cityMap: ['cityMap', pic('assets/jaipur-map.webp')],
   handprint: ['handprint'],
   noteWho: ['sticky', 'WHO IS\nHE?', '#cbb765'], noteKaun: ['sticky', 'KAUN?', '#a9a878'],
-  backPhotos: ['plasticBack', ...BAGS.photos], backStore: ['plasticBack', ...BAGS.store],
+  backPhotos: ['plasticBack', ...BAGS.photos],
   filmPhotos: ['plasticFilm', ...BAGS.photos, null],
-  filmStore: ['plasticFilm', ...BAGS.store, ['LAPSE!T V2', 'NO. LPT-02', 'Rs. 185 / $1.99']],
-  driveFront: ['driveLabel', PLUGIN, 'LAPSE!T V2'], driveBack: ['driveLabel', null, 'LPT-02'],
+  tagLapse: ['keyTag', 'LAPSE!T'], tagDrop: ['keyTag', 'DROP!T'],
   fileBack: ['manilaBlank', FILE.w, FILE.h], fileTab: ['manilaBlank', 0.98, 0.42], filePage: ['manilaBlank', 2.76, 3.72, '#d5cab0'],
   ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((n) => [`photo${n}`, ['polaroid', portrait(n), 1.6]]))
 };

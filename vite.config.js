@@ -111,7 +111,7 @@ export default defineConfig(({ mode }) => ({
   cacheDir: mode === 'phone' ? 'node_modules/.vite-phone' : 'node_modules/.vite',
   server: {
     open: false,
-    watch: { ignored: ['**/_original/**', '**/src/baked/**'] },
+    watch: { ignored: ['**/src/baked/**'] },
     ...(mode === 'phone' && { host: true, port: 5174, strictPort: true })
   },
   build: { target: 'es2022', assetsDir: 'build', chunkSizeWarningLimit: 1200 }

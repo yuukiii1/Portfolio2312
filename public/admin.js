@@ -273,7 +273,7 @@
   function populateSettings() {
     if (!settingsForm) return;
     const s = state.settings;
-    ['name', 'location', 'age', 'sex', 'email', 'resumeUrl', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
+    ['name', 'location', 'email', 'resumeUrl', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
       if (settingsForm[key]) settingsForm[key].value = s[key] || '';
     });
     settingsForm.commissionOpen.checked = s.commissionOpen !== false;
@@ -281,7 +281,7 @@
 
   settingsForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    ['name', 'location', 'age', 'sex', 'email', 'resumeUrl', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
+    ['name', 'location', 'email', 'resumeUrl', 'behanceLabel', 'behanceUrl', 'instagramLabel', 'instagramUrl', 'linkedinLabel', 'linkedinUrl', 'bio'].forEach((key) => {
       if (settingsForm[key]) state.settings[key] = settingsForm[key].value.trim();
     });
     state.settings.commissionOpen = settingsForm.commissionOpen.checked;

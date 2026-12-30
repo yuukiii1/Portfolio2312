@@ -47,3 +47,15 @@ test('publishing without a layout keeps the saved one; a bad one is refused', as
   assert.deepEqual(stored.layout, { file: { x: 1 } });
   assert.equal((await call(admin, 'PUT', { projects: [], layout: { file: { x: 'far' } } })).status, 400);
 });
+
+test('five wrong passwords lock that address, others still get in', async () => {
+  get = async () => null;
+  const guess = async (ip, pw) => {
+    const out = {};
+    const res = { setHeader() {}, status: (s) => { out.status = s; return res; }, json: () => out };
+    return (await admin({ method: 'GET', headers: { 'x-forwarded-for': ip, 'x-admin-password': pw } }, res)).status;
+  };
+  for (let i = 0; i < 5; i++) assert.equal(await guess('1.1.1.1', 'no'), 401);
+  assert.equal(await guess('1.1.1.1', 'pw'), 429);
+  assert.equal(await guess('2.2.2.2', 'pw'), 200);
+});

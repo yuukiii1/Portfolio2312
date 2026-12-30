@@ -1,6 +1,7 @@
 import RAPIER from '@dimforge/rapier2d-compat';
 import gsap from 'gsap';
 import { dur } from '../config.js';
+import { hung, inside, swingStop } from '../core/bounds.js';
 
 const STEP = 1 / 120;
 const LOCAL_Y = (it) => it.h / 2 - 0.1;
@@ -29,9 +30,22 @@ export async function createPaper(items, stage, onMove) {
   function place(s, a) {
     const g = s.it.group;
     g.rotation.z = a;
-    g.position.x = s.at.x - (Math.cos(a) * s.lx - Math.sin(a) * s.ly);
-    g.position.y = s.at.y - (Math.sin(a) * s.lx + Math.cos(a) * s.ly);
+    [g.position.x, g.position.y] = hung(s.at.x, s.at.y, s.lx, s.ly, a);
     onMove(s.it);
+  }
+  // the free end knocks off the frame and swings back; the pin stays where it is
+  function bounce(s) {
+    const a = s.body.rotation();
+    const p = s.pin.translation();
+    const stop = swingStop(p.x, p.y, s.lx, s.ly, s.it.w, s.it.h, s.rest, a);
+    if (stop === a) return a;
+    const [x, y] = hung(p.x, p.y, s.lx, s.ly, stop);
+    const spin = s.body.angvel();
+    s.body.setTranslation({ x, y }, true);
+    s.body.setRotation(stop, true);
+    s.body.setLinvel({ x: 0, y: 0 }, true);
+    if (spin * (a - s.rest) > 0) s.body.setAngvel(-spin * 0.55, true);
+    return stop;
   }
   function wake(s) {
     s.body.wakeUp();
@@ -42,7 +56,11 @@ export async function createPaper(items, stage, onMove) {
     pinOf: (it) => sheets.get(it).at,
     carry(it, x, y) {
       const s = sheets.get(it);
-      Object.assign(s.at, { x, y });
+      // stop the pin where the hanging sheet meets the frame, so dragging back answers at once
+      const ox = Math.cos(s.rest) * s.lx - Math.sin(s.rest) * s.ly;
+      const oy = Math.sin(s.rest) * s.lx + Math.cos(s.rest) * s.ly;
+      const [cx, cy] = inside(x - ox, y - oy, it.w, it.h, s.rest);
+      Object.assign(s.at, { x: cx + ox, y: cy + oy });
       wake(s);
     },
     nudge(it, spin) {
@@ -69,9 +87,10 @@ export async function createPaper(items, stage, onMove) {
           s.pin.setNextKinematicTranslation({ x: p.x + (s.at.x - p.x) * k, y: p.y + (s.at.y - p.y) * k });
         }
         world.step();
+        moving.forEach(bounce);
       }
       for (const s of moving) {
-        const a = s.body.rotation();
+        const a = bounce(s);
         const p = s.pin.translation();
         const still = Math.abs(s.body.angvel()) < 0.004 && Math.abs(a - s.rest) < 0.002 && Math.hypot(p.x - s.at.x, p.y - s.at.y) < 1e-4;
         place(s, still ? s.rest : a);

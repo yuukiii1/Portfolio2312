@@ -21,13 +21,15 @@ const $ = (s) => document.querySelector(s);
 const STAMPS = ['ARCHIVED', 'CONFIDENTIAL', 'DS *', 'HIRE ME', 'IK YOU ARE ENJOYING IT', 'BHENCH*D', 'TMKC LAWDE BAS KAR'];
 
 if (import.meta.env.DEV && location.search === '?bake') await import('./core/bakeout.js').then((m) => m.bakeOut());
+if (location.search.includes('purchased=1') && !location.hash) history.replaceState(null, '', '#store');
+if (import.meta.env.PROD) document.head.append(Object.assign(document.createElement('script'), { defer: true, src: '/_vercel/insights/script.js' }));
 tearElement($('.gate-card'), 13, 9);
 const loader = createLoader();
 const board = gl && loadBoard(() => loader.set(0.35));
 const phone = PHONE ? import('./ui/gyro.js') : null;
 loadFonts();
 const data = await loadData().catch((err) => {
-  loader.fail('The file did not arrive. Check your connection and refresh.');
+  loader.fail('The file did not arrive. Check your connection and try again.');
   throw err;
 });
 useLayout(data.layout);
@@ -46,6 +48,7 @@ function parse() {
   if (m) return +m[1] >= 1 && +m[1] <= count ? raw : 'work';
   return ['file', 'work', 'about', 'contact', 'store'].includes(raw) ? raw : 'home';
 }
+const TITLES = { file: 'Case file', work: 'Work', about: 'About', contact: 'Contact', store: 'Store' };
 function go(next) {
   if (next === 'resume') return $('#resume').click();
   if (location.hash.slice(1) === next) return;
@@ -54,7 +57,11 @@ function go(next) {
 function render(d) {
   const next = parse();
   if (next === view) return;
+  const left = view && view !== 'home';
   view = next;
+  const name = view.startsWith('work/') ? data.projects[+view.slice(5) - 1].title : TITLES[view];
+  document.title = `${name || 'Portfolio'} — Dheeman Shrivastav`;
+  if (view === 'home') document.title = 'Dheeman Shrivastav — Portfolio';
   document.body.dataset.view = view.split('/')[0];
   $('#index').hidden = true;
   $('#index-toggle').setAttribute('aria-expanded', 'false');
@@ -62,6 +69,10 @@ function render(d) {
   const bare = view === 'home' || (view === 'file' && world);
   if (bare) panel.hide();
   else panel.show(view);
+  // the sheet or menu that held the focus is gone, so hand it to a control that is still there
+  if (bare && left && (document.activeElement === document.body || $('#panel').contains(document.activeElement) || $('#index').contains(document.activeElement))) {
+    $('#index-toggle').focus({ preventScroll: true });
+  }
   world?.rig.steady(view === 'home' ? 1 : 0.12);
   world?.focus(view, bare ? {} : panel.inset(), d);
   world?.hover(null);
@@ -70,6 +81,7 @@ function render(d) {
 }
 function hint() {
   if (view !== 'home') return '';
+  if (!world) return 'Use the index to read every section.';
   if (!$('#cue').hidden) return '';
   if (tripped && document.body.classList.contains('is-night')) return TOUCH ? 'Tap the glowing switch' : 'The glowing switch turns the lamp back on';
   if (!lampOn && !document.body.classList.contains('is-night')) return 'The lamp is off. Try night vision.';
@@ -89,9 +101,14 @@ $('#index-toggle').addEventListener('click', () => {
   $('#index-toggle').setAttribute('aria-expanded', String(open));
 });
 $('#back').addEventListener('click', back);
+addEventListener('pointerdown', (e) => {
+  if (!$('#index').hidden && !tour.open && !e.target.closest('#index, #index-toggle')) $('#index-toggle').click();
+});
 function back() {
-  if (!$('#index').hidden) $('#index-toggle').click();
-  else if (tour.open) tour.close();
+  if (!$('#index').hidden) {
+    $('#index-toggle').click();
+    $('#index-toggle').focus({ preventScroll: true });
+  } else if (tour.open) tour.close();
   else go('home');
 }
 
@@ -175,14 +192,15 @@ $('#how').addEventListener('click', () => {
   addEventListener('hashchange', () => tour.start(), { once: true });
   go('home');
 });
-for (const [sel, amp, rim] of [['#panel', 13, 9], ['#index', 9, 6], ['#tip', 5, 3], ['#tour', 7, 5], ['#cue', 7, 5], ['.hud .btn', 5, 3]]) {
+for (const [sel, amp, rim] of [['#panel', 13, 9], ['#index', 9, 6], ['#tip', 5, 3], ['#tour', 7, 5], ['#cue', 7, 5], ['.hud .btn', 5, 3], ['#showcase a', ...(PHONE ? [3, 2.5] : [6, 5])]]) {
   document.querySelectorAll(sel).forEach((el) => tearElement(el, amp, rim));
 }
 
 panel = createPanel(data, {
   go,
   onDrift: (p) => world && gsap.to(world.rig.pos, { drift: -p * 0.45, duration: dur(0.5), ease: 'power2.out', overwrite: 'auto' }),
-  onPoint: (id) => world?.point(id)
+  onPoint: (id) => world?.point(id),
+  onShowcase: (on) => world?.showKeys(!on)
 });
 
 // front door of the whole thing
@@ -244,13 +262,15 @@ function enter(cut) {
   }
   gsap.to(gate, { autoAlpha: 0, duration: dur(cut ? 0.3 : 0.8), onComplete: () => gate.remove() });
   addEventListener('hashchange', () => render());
+  // without the 3D room the front page is bare, so open the work register
+  if (!world && parse() === 'home') history.replaceState(null, '', '#work');
   if (parse() !== 'home') {
     intro?.cut();
     return render();
   }
   view = 'home';
   document.body.dataset.view = 'home';
-  $('#hint').textContent = world ? hint() : 'Use the index to read every section.';
+  $('#hint').textContent = hint();
   if (cut) intro?.cut();
   else {
     intro?.reveal();

@@ -23,7 +23,7 @@ export const SPOTS = [
   [3.6, -3.1, 2.4, 0.05]
 ];
 export const THREADS = [
-  ['hub', 0], ['hub', 1], ['hub', 2], ['hub', 5], [0, 6], [1, 3], [5, 'store'], [2, 'card']
+  ['hub', 0], ['hub', 1], ['hub', 2], ['hub', 5], [0, 6], [1, 3], [2, 'card']
 ];
 
 export const ABOUT_ZONE = { x: -5.95, y: -2.3, w: 3.4, h: 4.3 };

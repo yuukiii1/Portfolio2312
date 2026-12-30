@@ -88,15 +88,13 @@ export function buildFolder(stage) {
   }
   // hey look, click me
   function shake() {
-    gsap.delayedCall(10, shake);
     if (open || motion?.isActive()) return;
     stage.touch(0.6);
     gsap.to(group.rotation, { keyframes: [0.06, -0.055, 0.04, -0.03, 0.015, 0].map((k) => ({ z: FILE.rot + k, duration: 0.08 })) });
   }
-  if (!REDUCED) gsap.delayedCall(10, shake);
 
   return {
-    group, pickables: [cover, sheet], markRow,
+    group, pickables: [cover, sheet], markRow, shake,
     isOpen: () => open,
     isMoving: () => Boolean(motion?.isActive()),
     rowAt(uv) {

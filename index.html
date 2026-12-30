@@ -6,6 +6,15 @@
   <title>Dheeman Shrivastav — Portfolio</title>
   <meta name="description" content="Multimedia design, branding, and visual storytelling portfolio of Dheeman Shrivastav." />
   <meta name="theme-color" content="#10100e" />
+  <link rel="canonical" href="https://dheemanportafolio.vercel.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dheemanportafolio.vercel.app/" />
+  <meta property="og:title" content="Dheeman Shrivastav — Portfolio" />
+  <meta property="og:description" content="Multimedia design, branding, and visual storytelling portfolio of Dheeman Shrivastav." />
+  <meta property="og:image" content="https://dheemanportafolio.vercel.app/assets/og.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/png" href="/assets/about/icon.png" />
   <link rel="apple-touch-icon" href="/assets/about/about-01.jpeg" />
   <link rel="preload" href="/fonts/Merchant_Copy.woff2" as="font" type="font/woff2" crossorigin />
@@ -106,6 +115,18 @@
   <!-- little name tag that follows the mouse -->
   <div id="tip" hidden><b></b><span></span></div>
 
+  <!-- the plugin panels, large, beside the store sheet -->
+  <div id="showcase" hidden>
+    <div data-for="lapseit">
+      <a href="/assets/store/lapseit-record.webp" target="_blank"><img src="/assets/store/lapseit-record.webp" alt="LAPSE!T Record tab with a frame preview and the recording controls" width="680" height="1150" loading="lazy" /></a>
+      <a href="/assets/store/lapseit-export.webp" target="_blank"><img src="/assets/store/lapseit-export.webp" alt="LAPSE!T Export tab with presets, fade outro and end card" width="680" height="1310" loading="lazy" /></a>
+    </div>
+    <div data-for="dropit">
+      <a href="/assets/store/dropit-folder.webp" target="_blank"><img src="/assets/store/dropit-folder.webp" alt="DROP!T showing a shared Drive folder" width="680" height="1400" loading="lazy" /></a>
+      <a href="/assets/store/dropit-select.webp" target="_blank"><img src="/assets/store/dropit-select.webp" alt="DROP!T with two pictures selected to place" width="680" height="1400" loading="lazy" /></a>
+    </div>
+  </div>
+
   <!-- all the paperwork lives in here -->
   <aside id="panel" role="region" tabindex="-1" hidden>
     <button id="panel-close" type="button" aria-label="Close and return to board">Close</button>
@@ -143,13 +164,12 @@
         <h2 id="h-about">About</h2>
         <dl class="cells">
           <div class="full"><dt>Name</dt><dd data-set="name">DHEEMAN SHRIVASTAV</dd></div>
-          <div><dt>Age</dt><dd data-set="age"></dd></div>
-          <div><dt>Sex</dt><dd data-set="sex"></dd></div>
           <div class="full"><dt>Toolkit</dt><dd><button class="redacted" type="button" aria-label="PS, AI, AE, PR (redacted, select to toggle)">PS / AI / AE / PR</button></dd></div>
           <div class="full"><dt>Based</dt><dd><button class="redacted" type="button" aria-label="Jaipur / Delhi, IN (redacted, select to toggle)">JAIPUR / DELHI, IN</button></dd></div>
         </dl>
         <p id="bio" class="body"></p>
         <button id="next-photo" class="btn btn-main" type="button">Next photograph</button>
+        <a class="btn" data-resume href="/Dheeman_Resume+COV_2026.pdf" download>Resume (PDF)</a>
         <p class="note">Drag the photos to tip them. Scratch the black bars to declassify.</p>
       </article>
 
@@ -158,34 +178,53 @@
         <h2 id="h-contact">Contact</h2>
         <p class="body" data-commission></p>
         <dl class="cells channels">
-          <div><dt>Email</dt><dd><span class="email" data-set="email"></span> <button id="copy-email" class="btn" type="button">Copy email</button></dd></div>
-          <div><dt>Instagram</dt><dd><a data-href="instagramUrl" data-set="instagramLabel" target="_blank" rel="noreferrer"></a></dd></div>
-          <div><dt>Behance</dt><dd><a data-href="behanceUrl" data-set="behanceLabel" target="_blank" rel="noreferrer"></a></dd></div>
-          <div><dt>LinkedIn</dt><dd><a data-href="linkedinUrl" data-set="linkedinLabel" target="_blank" rel="noreferrer"></a></dd></div>
+          <div><dt><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Email</dt><dd><span class="email" data-set="email"></span> <button id="copy-email" class="btn" type="button">Copy email</button></dd></div>
+          <div><dt><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 6.5h.5v.5H17z"/></svg>Instagram</dt><dd><a data-href="instagramUrl" data-set="instagramLabel" target="_blank" rel="noreferrer"></a></dd></div>
+          <div><dt><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h4.5a3 3 0 0 1 0 6H3zM3 12h5a3 3 0 0 1 0 6H3zM14.5 7h5M13.5 14.5h8a4 4 0 1 0-1 3"/></svg>Behance</dt><dd><a data-href="behanceUrl" data-set="behanceLabel" target="_blank" rel="noreferrer"></a></dd></div>
+          <div><dt><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM8 10.5V17M8 7v1M12 17v-6.5M12 13a2.5 2.5 0 0 1 5 0v4"/></svg>LinkedIn</dt><dd><a data-href="linkedinUrl" data-set="linkedinLabel" target="_blank" rel="noreferrer"></a></dd></div>
         </dl>
         <p id="copy-status" class="note" role="status"></p>
+        <a class="btn" data-resume href="/Dheeman_Resume+COV_2026.pdf" download>Resume (PDF)</a>
       </article>
 
       <article class="doc" data-doc="store" hidden>
         <p class="form-no">Property slip LPT-02</p>
-        <h2 id="h-store">LAPSE!T v2</h2>
+        <h2 id="h-store">Store</h2>
         <figure class="case-photo store-photo"><img src="/assets/lapseit-icon.png" alt="LAPSE!T v2 logo" /></figure>
-        <p class="body">
-          A fast, lightweight archive-styled timelapse recorder for Adobe Photoshop &amp; Illustrator. Captures brush
-          strokes, text, gradients, and adjustment layers, then exports crisp H.264 MP4s with quick presets, fade
-          outro, custom matte color, and watermark support.
-        </p>
-        <dl class="cells">
-          <div><dt>Platform</dt><dd>Windows &amp; macOS</dd></div>
-          <div><dt>Apps</dt><dd>PS + AI (separate)</dd></div>
-          <div><dt>Export</dt><dd>24–60 FPS, H.264 MP4</dd></div>
-          <div><dt>Author</dt><dd>Dheeman (@dheeemannn)</dd></div>
-          <div class="full"><dt>Price, one-time, lifetime</dt><dd>Rs. 185 / $1.99</dd></div>
-        </dl>
-        <a class="btn btn-main" href="https://dheemans.gumroad.com/l/lapseitv2" target="_blank" rel="noreferrer">Buy now, Rs. 185</a>
+        <details class="product" data-shots="lapseit">
+          <summary class="btn price-row"><span>LAPSE!T</span><span>Rs. 185 / $1.99</span></summary>
+          <p class="body">
+            A fast, lightweight archive-styled timelapse recorder for Adobe Photoshop &amp; Illustrator. Captures brush
+            strokes, text, gradients, and adjustment layers, then exports crisp H.264 MP4s with quick presets, fade
+            outro, custom matte color, and watermark support.
+          </p>
+          <dl class="cells">
+            <div><dt>Platform</dt><dd>Windows &amp; macOS</dd></div>
+            <div><dt>Apps</dt><dd>PS + AI (separate)</dd></div>
+            <div><dt>Export</dt><dd>24–60 FPS, H.264 MP4</dd></div>
+            <div><dt>Author</dt><dd>Dheeman (@dheeemannn)</dd></div>
+          </dl>
+          <a class="btn" href="https://dheemans.gumroad.com/l/lapseitv2" target="_blank" rel="noreferrer">Buy on Gumroad</a>
+          <p class="note">Windows .exe + macOS .pkg included. Built-in FFmpeg.</p>
+        </details>
+        <details class="product" data-shots="dropit">
+          <summary class="btn price-row"><span>DROP!T</span><span>Free</span></summary>
+          <p class="body">
+            A free panel for Adobe Photoshop &amp; Illustrator that keeps your Google Drive folders and local folders
+            beside the canvas. Paste a shared link with no sign-in, drag a picture onto your document, or Shift+click
+            several and place them all.
+          </p>
+          <dl class="cells">
+            <div><dt>Platform</dt><dd>Windows &amp; macOS</dd></div>
+            <div><dt>Apps</dt><dd>PS + AI (2022+)</dd></div>
+            <div><dt>Folders</dt><dd>Google Drive + local</dd></div>
+            <div><dt>Author</dt><dd>Dheeman (@dheeemannn)</dd></div>
+          </dl>
+          <a class="btn" href="https://github.com/yuukiii1/DROPIT" target="_blank" rel="noreferrer">Get DROP!T on GitHub</a>
+        </details>
         <p id="purchased" class="body" hidden>Thank you for purchasing LAPSE!T v2! Check your email for your download link &amp; tag @dheeemannn.</p>
-        <p class="note turn-note">Drag the pen drive to turn it over. Scroll to zoom.</p>
-        <p class="note">Windows .exe + macOS .pkg included. Built-in FFmpeg.</p>
+        <p class="note">Need help with either one? <a href="#contact">Contact me</a>.</p>
+        <p class="note turn-note">Drag to turn the keys. Scroll to zoom.</p>
       </article>
     </div></div>
   </aside>

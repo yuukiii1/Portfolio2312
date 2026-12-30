@@ -46,6 +46,10 @@ export function createLoader() {
     fail(message) {
       failed = true;
       text.textContent = message;
+      const retry = Object.assign(document.createElement('button'), { id: 'retry', type: 'button', className: 'btn btn-main', textContent: 'Try again' });
+      retry.addEventListener('click', () => location.reload());
+      gate.querySelector('#see-work').replaceWith(retry);
+      gate.querySelector('.gate-row').remove();
     },
     async leave(onLift) {
       finished = true;

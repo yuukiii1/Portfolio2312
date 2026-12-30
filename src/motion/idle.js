@@ -2,7 +2,9 @@ import gsap from 'gsap';
 import { REDUCED } from '../config.js';
 
 // seconds before we get bored and look at the door
-const WAIT = 45;
+const WAIT = 60;
+// what fades off the screen while the camera is away
+const CHROME = '.hud, #index, #pad-help, #crosshair';
 const EVENTS = ['pointermove', 'pointerdown', 'pointerup', 'wheel', 'scroll', 'keydown', 'touchstart', 'touchmove', 'padinput'];
 
 export function createIdleManager(world, isFree, onLook) {
@@ -19,6 +21,10 @@ export function createIdleManager(world, isFree, onLook) {
     timeline?.kill();
     timeline = build();
   });
+
+  const chrome = (on) => ctx.add(() => gsap.to(CHROME, {
+    autoAlpha: on ? 1 : 0, duration: on ? 0.6 : 1.2, ease: 'power1.inOut', overwrite: true, ...(on && { clearProps: 'opacity,visibility' })
+  }));
 
   const idleLook = () => gsap.timeline({ onUpdate: () => stage.pulse() })
     .to(look, { breath: 0.15, duration: 1.4, ease: 'sine.out' }, 0)
@@ -46,6 +52,7 @@ export function createIdleManager(world, isFree, onLook) {
       state = 'away';
       seen = nextRoom.arrive();
       document.body.classList.add('is-away');
+      chrome(false);
       run(idleLook);
       onLook(seen);
     }, wait * 1000);
@@ -56,6 +63,7 @@ export function createIdleManager(world, isFree, onLook) {
     if (state === 'away') {
       state = 'returning';
       document.body.classList.remove('is-away');
+      chrome(true);
       run(returnToBoard);
       onLook(null);
       if (seen === 2) world.stainHand();

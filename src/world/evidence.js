@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { paperGeo, makePin } from './paper.js';
-import { makeFilm, makeFilmShade, makePenDrive, makeSlider } from './plastic.js';
+import { makeFilm, makeFilmShade, makeSlider } from './plastic.js';
+import { makeKeychain } from './keychain.js';
 import { paperRelief, printMaterial } from './surface.js';
 import { swayInWind } from './wind.js';
 import { toTexture } from '../core/assets.js';
@@ -32,21 +33,66 @@ export function buildEvidence({ hang }, { projects }, stage) {
     key: 'idCard', x: -6.0, y: -0.85, w: 2.4, h: 1.52, rot: -0.05, pin: 0, id: 'about', label: 'Personal identification', code: 'ABOUT'
   });
 
+  // the zip: a raised red ridge along the film's printed line (73.5px down a 300px-a-unit picture), and the
+  // slider seated on it, both following the plastic as the mouth bends
+  const LIFT = 0.018;
+  function onZip(slider, film, w, h) {
+    const geo = film.mesh.geometry;
+    const { widthSegments: nx, heightSegments: ny } = geo.parameters;
+    const p = geo.attributes.position;
+    const row = (73.5 / 300 / h) * ny;
+    const q = Array.from({ length: 4 }, () => new THREE.Vector3());
+    const at = (col, line, out) => {
+      const c = THREE.MathUtils.clamp(col, 0, nx - 1e-6);
+      const r = THREE.MathUtils.clamp(line, 0, ny - 1e-6);
+      const [i, j, u, v] = [Math.floor(c), Math.floor(r), c % 1, r % 1];
+      const get = (a, b, t) => t.fromBufferAttribute(p, b * (nx + 1) + a);
+      return out.copy(get(i, j, q[0]).lerp(get(i + 1, j, q[1]), u)).lerp(get(i, j + 1, q[2]).lerp(get(i + 1, j + 1, q[3]), u), v);
+    };
+    const [a, b, along, up, out] = Array.from({ length: 5 }, () => new THREE.Vector3());
+    // the point on the line at a column, lifted off the surface; along/up/out are left as its frame
+    const seat = (col, to) => {
+      along.copy(at(col + 1, row, a)).sub(at(col - 1, row, b)).normalize();
+      up.copy(at(col, row - 1, a)).sub(at(col, row + 1, b));
+      out.crossVectors(along, up).normalize();
+      up.crossVectors(out, along);
+      return at(col, row, to).add(film.mesh.position).addScaledVector(out, LIFT);
+    };
+    const ridge = new THREE.Mesh(new THREE.BufferGeometry(), slider.children[0].material);
+    ridge.renderOrder = 3;
+    ridge.castShadow = true;
+    const seam = () => {
+      const path = Array.from({ length: nx + 1 }, (_, i) => seat(THREE.MathUtils.clamp(i, 0.3, nx - 0.3), new THREE.Vector3()));
+      ridge.geometry.dispose();
+      ridge.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), nx * 2, 0.017, 8);
+    };
+    const here = new THREE.Vector3();
+    const basis = new THREE.Matrix4();
+    const ride = () => {
+      seat((slider.position.x / w + 0.5) * nx, here);
+      slider.quaternion.setFromRotationMatrix(basis.makeBasis(along, up, out));
+      // x is left alone: the zip tween owns it
+      slider.position.y = here.y;
+      slider.position.z = here.z;
+    };
+    return { ridge, ride, seam };
+  }
+
   function bag(name, opts, contents, puff, kit) {
     const [w, h] = BAGS[name];
     Object.assign(opts, { w, h });
-    const back = baked(name === 'store' ? 'backStore' : 'backPhotos');
+    const back = baked('backPhotos');
     const item = hang(back, {
       ...opts, curl: 0.004, z: 0.05, pin: null, plain: true, pinX: -w / 2 + 0.17,
       material: { transparent: true, roughness: 0.4, depthWrite: false, alphaTest: 0, alphaToCoverage: false }
     });
     item.group.add(contents);
-    const film = makeFilm(w, h, puff, baked(name === 'store' ? 'filmStore' : 'filmPhotos'));
+    const film = makeFilm(w, h, puff, baked('filmPhotos'));
     film.mesh.position.z = 0.03;
     film.mesh.userData.item = item;
     item.group.add(film.mesh);
-    const shade = makeFilmShade(w, h, back);
-    shade.position.set(Math.sign(opts.x) * 0.05, -0.06, -0.025);
+    const shade = makeFilmShade(w, h);
+    shade.position.set(Math.sign(opts.x) * 0.22, -0.27, -0.004);
     item.group.add(shade);
     for (const x of [-1, 1]) {
       const pin = makePin(0);
@@ -55,11 +101,22 @@ export function buildEvidence({ hang }, { projects }, stage) {
     }
     const slide = w / 2 - 0.34;
     const slider = makeSlider();
-    slider.position.set(-slide, h / 2 - 0.26, 0.09);
+    slider.position.x = -slide;
     item.group.add(slider);
+    const { ridge, ride, seam } = onZip(slider, film, w, h);
+    ridge.userData.item = item;
+    item.group.add(ridge);
+    seam();
+    ride();
+    const open = film.open;
+    film.open = (k) => {
+      open(k);
+      seam();
+      ride();
+    };
     const { x, y, z } = contents.position;
     return {
-      item, contents, film, slider, slide, mouth: { k: 0 }, home: { x, y, z, rz: contents.rotation.z },
+      item, contents, film, slider, slide, ride, mouth: { k: 0 }, home: { x, y, z, rz: contents.rotation.z },
       onOpen() {}, onClose() {}, ...kit
     };
   }
@@ -118,14 +175,26 @@ export function buildEvidence({ hang }, { projects }, stage) {
     }
   });
 
-  const drive = makePenDrive();
-  drive.scale.setScalar(0.75);
-  drive.position.set(0.06, -0.29, 0.086);
-  drive.rotation.z = -0.42;
-  drive.traverse((o) => { o.userData.item = { id: 'store', held: true }; });
-  const pendrive = bag('store', { key: 'store', x: 5.25, y: 0.15, rot: -0.05, id: 'store', label: 'LAPSE!T v2', code: 'STORE' }, drive, 0.28, {
-    key: 24, size: [0.71, 1.28], fill: 0.66, spin: true
+  const keys = makeKeychain();
+  const keyring = hang(baked('tagLapse'), {
+    key: 'store', x: 5.25, y: 0.15, w: 1.2, h: 1.5, rot: -0.05, z: 0.09, curl: 0, pin: 0, plain: true,
+    id: 'store', label: 'LAPSE!T and DROP!T', code: 'STORE', material: { visible: false }
   });
+  // hangs by its own chains, not by the paper physics
+  keyring.swings = false;
+  keyring.kick = keys.kick;
+  keyring.group.add(keys.contents);
+  keys.hangOn(keyring.group, keyring.h / 2 - 0.1);
+  // on the board any part of it opens the store; in the hand it is only there to be turned
+  const parts = [];
+  keys.contents.traverse((o) => {
+    o.userData = { item: keyring, inHand: { id: 'store', held: true } };
+    if (o.isMesh) parts.push(o);
+  });
+  const keychain = {
+    item: keyring, contents: keys.contents, home: { x: 0, y: 0, z: 0, rz: 0 }, onOpen() {}, onClose() {},
+    key: 24, size: [1.5, 1.5], fill: 0.62, spin: true
+  };
 
   const contact = hang(baked('receipt'), {
     key: 'receipt', x: 7.0, y: -2.3, w: 1.85, h: 3.56, rot: -0.045, curl: 0.03, id: 'contact', label: 'Known channels', code: 'CONTACT'
@@ -136,8 +205,9 @@ export function buildEvidence({ hang }, { projects }, stage) {
   }
 
   return {
-    cases, card, contact, handprint, photos: photos.item, store: pendrive.item,
-    kits: { about: photos, store: pendrive },
-    breeze: swayInWind(contact, stage)
+    cases, card, contact, handprint, photos: photos.item, store: keyring, keys, tags: parts,
+    kits: { about: photos, store: keychain },
+    breeze: swayInWind(contact, stage),
+    jingle: (_, dt) => keys.tick(dt, stage)
   };
 }
